@@ -1,0 +1,34 @@
+[project]
+name = "segvet"
+version = "0.1.0"
+description = "Segment Vet: engineer Flagsmith segments from real experiment data, refuse the ones that do not hold up, block unsafe deploys."
+readme = "README.md"
+authors = [
+    { name = "Shehryar Hassan" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "flagsmith>=6.7.0",
+    "flagsmith-flag-engine>=11.1.2",
+    "numpy>=2.5.5",
+    "psycopg[binary]>=3.3.9",
+    "requests>=2.34.2",
+    "rich>=15.0.0",
+]
+
+[project.scripts]
+segvet = "segvet.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+    "tiktoken>=0.14.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
