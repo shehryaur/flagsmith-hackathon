@@ -1,0 +1,1383 @@
+{
+ "gate_a": {
+  "kind": "gate_a_eval",
+  "generated_at": "2026-11-28T23:20:09+00:00",
+  "method": "Real Hillstrom rows (data/hillstrom.csv, 64,000 customers, arms mens/womens/control, objective = visit, decision context 'global', min effect 0.01). NULL world: arm labels randomly permuted across all units (seeded per trial); the permuted label is independent of every trait and outcome, so E[visit | traits, arm] is identical for every arm and every targeting policy has exactly the same true value: anything shipped is a fake win. PLANTED worlds: real arms and outcomes, plus, for units in one covariate segment that got one arm, each non-visit is flipped to a visit with probability delta/(1-p0) (seeded per trial), which raises that cell's expected visit rate by exactly delta; a shipped policy is correct if it serves the planted arm to >= 80% of the segment and <= 20% of everyone else (strict: a shipped policy that improves outcomes some other way without isolating the segment counts as wrong; see examples[].coverage and segvet held_out_gain). NAIVE (Flagsmith alone): candidates from segvet.candidates.generate_candidates on ALL the data (no holdout), ship the best in-sample gain over the best single-arm baseline if > 0; naive_search_only excludes the deliberately overfit fine-cell candidate. SEGVET: segvet.gate_a.run_gate_a as shipped (seeded 50/50 split identical to prereg, candidates from train only, held-out Hajek IPS, paired bootstrap, Holm, alpha 0.05); shipped = the recommended PASS candidate.",
+  "trials": 20,
+  "n_boot": 2000,
+  "seed": 7,
+  "n_units": 64000,
+  "scenarios": [
+   {
+    "name": "null: arms permuted (A/A)",
+    "truth": "no real effect",
+    "naive": {
+     "shipped": 20,
+     "correct": 0,
+     "wrong": 20,
+     "rate": 1.0,
+     "rate_means": "fake-win ship rate (shipped / trials)"
+    },
+    "naive_search_only": {
+     "shipped": 20,
+     "correct": 0,
+     "wrong": 20,
+     "rate": 1.0,
+     "rate_means": "fake-win ship rate (shipped / trials)"
+    },
+    "segvet": {
+     "shipped": 0,
+     "correct": 0,
+     "wrong": 0,
+     "rate": 0.0,
+     "rate_means": "fake-win ship rate (shipped / trials)"
+    },
+    "naive_claimed_in_sample_gain": {
+     "mean": 0.022306607800070648,
+     "min": 0.01857578711510613,
+     "max": 0.02684443489736238
+    },
+    "segvet_verdicts_all_candidates": {
+     "REFUSED": 119,
+     "NOT_ENOUGH_DATA": 1
+    },
+    "segvet_shipped_held_out_gain": null,
+    "shipped_policies": {
+     "naive": {
+      "fine-cell tree: 132 cells re-targeted of 237 (overfit control)": 4,
+      "fine-cell tree: 131 cells re-targeted of 237 (overfit control)": 2,
+      "fine-cell tree: 136 cells re-targeted of 237 (overfit control)": 2,
+      "fine-cell tree: 120 cells re-targeted of 237 (overfit control)": 1,
+      "fine-cell tree: 144 cells re-targeted of 237 (overfit control)": 1
+     },
+     "naive_search_only": {
+      "search: channel == Phone AND mens == false -> womens; history_segment == 7) $1,000 + AND \u2026": 1,
+      "search: history >= 115.28 AND mens == true -> womens; channel == Multichannel AND recency\u2026": 1,
+      "search: history >= 210.81 AND newbie == false -> mens; channel == Phone AND recency >= 2 \u2026": 1,
+      "search: channel == Phone AND history < 382.03 -> womens; newbie == true AND recency >= 7 \u2026": 1,
+      "search: channel == Web AND recency >= 7 -> womens; recency < 2 -> control; history < 115.\u2026": 1
+     },
+     "segvet": {}
+    },
+    "examples": [
+     {
+      "trial": 0,
+      "seed": 7000,
+      "naive": {
+       "shipped": true,
+       "correct": false,
+       "policy": "fine-cell tree: 120 cells re-targeted of 237 (overfit control)",
+       "in_sample_gain": 0.01858
+      },
+      "naive_search_only": {
+       "shipped": true,
+       "correct": false,
+       "policy": "search: channel == Phone AND mens == false -> womens; history_segment == 7) $1,000 + AND recency >= 2 -> control; chann\u2026",
+       "in_sample_gain": 0.00298
+      },
+      "segvet": {
+       "shipped": false,
+       "correct": false,
+       "policy": null,
+       "verdicts": {
+        "REFUSED": 6
+       },
+       "held_out_gain": null,
+       "ci": null
+      }
+     },
+     {
+      "trial": 1,
+      "seed": 7001,
+      "naive": {
+       "shipped": true,
+       "correct": false,
+       "policy": "fine-cell tree: 144 cells re-targeted of 237 (overfit control)",
+       "in_sample_gain": 0.02357
+      },
+      "naive_search_only": {
+       "shipped": true,
+       "correct": false,
+       "policy": "search: history >= 115.28 AND mens == true -> womens; channel == Multichannel AND recency >= 4 -> womens; history >= 21\u2026",
+       "in_sample_gain": 0.00375
+      },
+      "segvet": {
+       "shipped": false,
+       "correct": false,
+       "policy": null,
+       "verdicts": {
+        "REFUSED": 6
+       },
+       "held_out_gain": null,
+       "ci": null
+      }
+     },
+     {
+      "trial": 2,
+      "seed": 7002,
+      "naive": {
+       "shipped": true,
+       "correct": false,
+       "policy": "fine-cell tree: 129 cells re-targeted of 237 (overfit control)",
+       "in_sample_gain": 0.02423
+      },
+      "naive_search_only": {
+       "shipped": true,
+       "correct": false,
+       "policy": "search: history >= 210.81 AND newbie == false -> mens; channel == Phone AND recency >= 2 -> womens; mens == true AND zi\u2026",
+       "in_sample_gain": 0.00701
+      },
+      "segvet": {
+       "shipped": false,
+       "correct": false,
+       "policy": null,
+       "verdicts": {
+        "REFUSED": 6
+       },
+       "held_out_gain": null,
+       "ci": null
+      }
+     },
+     {
+      "trial": 3,
+      "seed": 7003,
+      "naive": {
+       "shipped": true,
+       "correct": false,
+       "policy": "fine-cell tree: 122 cells re-targeted of 237 (overfit control)",
+       "in_sample_gain": 0.02194
+      },
+      "naive_search_only": {
+       "shipped": true,
+       "correct": false,
+       "policy": "search: channel == Phone AND history < 382.03 -> womens; newbie == true AND recency >= 7 -> control; history_segment ==\u2026",
+       "in_sample_gain": 0.00403
+      },
+      "segvet": {
+       "shipped": false,
+       "correct": false,
+       "policy": null,
+       "verdicts": {
+        "REFUSED": 6
+       },
+       "held_out_gain": null,
+       "ci": null
+      }
+     },
+     {
+      "trial": 4,
+      "seed": 7004,
+      "naive": {
+       "shipped": true,
+       "correct": false,
+       "policy": "fine-cell tree: 132 cells re-targeted of 237 (overfit control)",
+       "in_sample_gain": 0.02232
+      },
+      "naive_search_only": {
+       "shipped": true,
+       "correct": false,
+       "policy": "search: channel == Web AND recency >= 7 -> womens; recency < 2 -> control; history < 115.28 AND zip_code == Urban -> wo\u2026",
+       "in_sample_gain": 0.00754
+      },
+      "segvet": {
+       "shipped": false,
+       "correct": false,
+       "policy": null,
+       "verdicts": {
+        "REFUSED": 6
+       },
+       "held_out_gain": null,
+       "ci": null
+      }
+     }
+    ]
+   },
+   {
+    "name": "planted: channel == Web -> womens, +0.05",
+    "truth": "real effect planted: channel == Web (44.1% of units) under arm 'womens' +0.05 visit probability (0.1645 -> 0.2145 vs best other arm 0.1944 in the segment). Correct policy 'channel == Web -> womens, else mens' beats 'all mens' by ~+0.0089 (from full-data real rates)",
+    "planted": {
+     "segment": "channel == Web",
+     "arm": "womens",
+     "delta": 0.05,
+     "segment_share": 0.440890625,
+     "segment_rates_before_planting": {
+      "control": {
+       "rate": 0.11885202176464313,
+       "n": 9373
+      },
+      "mens": {
+       "rate": 0.19441517386722867,
+       "n": 9490
+      },
+      "womens": {
+       "rate": 0.16452854393842206,
+       "n": 9354
+      }
+     },
+     "expected_true_gain_of_correct_policy": 0.008867796301544753,
+     "planted_arm_becomes_best_in_segment": true
+    },
+    "naive": {
+     "shipped": 20,
+     "correct": 0,
+     "wrong": 20,
+     "rate": 0.0,
+     "rate_means": "detection rate (correct / trials)"
+    },
+    "naive_search_only": {
+     "shipped": 20,
+     "correct": 0,
+     "wrong": 20,
+     "rate": 0.0,
+     "rate_means": "detection rate (correct / trials)"
+    },
+    "segvet": {
+     "shipped": 18,
+     "correct": 0,
+     "wrong": 18,
+     "rate": 0.0,
+     "rate_means": "detection rate (correct / trials)"
+    },
+    "naive_claimed_in_sample_gain": {
+     "mean": 0.020303407198493523,
+     "min": 0.019111633604540462,
+     "max": 0.02138761826424107
+    },
+    "segvet_verdicts_all_candidates": {
+     "NOT_ENOUGH_DATA": 33,
+     "PASS": 71,
+     "REFUSED": 16
+    },
+    "segvet_shipped_held_out_gain": {
+     "mean": 0.011995863663688792,
+     "min": 0.009384410094945284,
+     "max": 0.015490839498326303,
+     "n": 18,
+     "note": "held-out gain vs the binding baseline on the test half the policy was not chosen on"
+    },
+    "shipped_policies": {
+     "naive": {
+      "fine-cell tree: 90 cells re-targeted of 237 (overfit control)": 4,
+      "fine-cell tree: 92 cells re-targeted of 237 (overfit control)": 4,
+      "fine-cell tree: 94 cells re-targeted of 237 (overfit control)": 4,
+      "fine-cell tree: 89 cells re-targeted of 237 (overfit control)": 2,
+      "fine-cell tree: 96 cells re-targeted of 237 (overfit control)": 2
+     },
+     "naive_search_only": {
+      "search: mens == false -> womens; channel == Web AND newbie == true -> womens; history_seg\u2026": 17,
+      "search: mens == false -> womens; channel == Web AND newbie == true -> womens; else mens": 3
+     },
+     "segvet": {
+      "mens buyers -> mens, else womens": 11,
+      "search: mens == false -> womens; channel == Web AND newbie == true -> womens; else mens": 6,
+      "search: mens == false -> womens; channel == Web AND zip_code == Urban -> womens; else mens": 1
+     }
+    },
+    "examples": [
+     {
+      "trial": 0,
+      "seed": 7000,
+      "naive": {
+       "shipped": true,
+       "correct": false,
+       "policy": "fine-cell tree: 90 cells re-targeted of 237 (overfit control)",
+       "coverage": {
+        "segment_served_planted_arm": 0.521,
+        "others_served_planted_arm": 0.266
+       },
+       "in_sample_gain": 0.02015
+      },
+      "naive_search_only": {
+       "shipped": true,
+       "correct": false,
+       "policy": "search: mens == false -> womens; channel == Web AND newbie == true -> womens; history_segment == 4) $350 - $500 AND rec\u2026",
+       "coverage": {
+        "segment_served_planted_arm": 0.731,
+        "others_served_planted_arm": 0.45
+       },
+       "in_sample_gain": 0.01261
+      },
+      "segvet": {
+       "shipped": true,
+       "correct": false,
+       "policy": "mens buyers -> mens, else womens",
+       "coverage": {
+        "segment_served_planted_arm": 0.46,
+        "others_served_planted_arm": 0.441
+       },
+       "verdicts": {
+        "NOT_ENOUGH_DATA": 2,
+        "PASS": 4
+       },
+       "held_out_gain": 0.011501050738036644,
+       "ci": [
+        0.005395133199717491,
+        0.0184920301188977
+       ]
+      }
+     },
+     {
+      "trial": 1,
+      "seed": 7001,
+      "naive": {
+       "shipped": true,
+       "correct": false,
+       "policy": "fine-cell tree: 90 cells re-targeted of 237 (overfit control)",
+       "coverage": {
+        "segment_served_planted_arm": 0.554,
+        "others_served_planted_arm": 0.266
+       },
+       "in_sample_gain": 0.02046
+      },
+      "naive_search_only": {
+       "shipped": true,
+       "correct": false,
+       "policy": "search: mens == false -> womens; channel == Web AND newbie == true -> womens; history_segment == 4) $350 - $500 AND rec\u2026",
+       "coverage": {
+        "segment_served_planted_arm": 0.731,
+        "others_served_planted_arm": 0.45
+       },
+       "in_sample_gain": 0.01373
+      },
+      "segvet": {
+       "shipped": false,
+       "correct": false,
+       "policy": null,
+       "verdicts": {
+        "REFUSED": 2,
+        "NOT_ENOUGH_DATA": 4
+       },
+       "held_out_gain": null,
+       "ci": null
+      }
+     },
+     {
+      "trial": 2,
+      "seed": 7002,
+      "naive": {
+       "shipped": true,
+       "correct": false,
+       "policy": "fine-cell tree: 89 cells re-targeted of 237 (overfit control)",
+       "coverage": {
+        "segment_served_planted_arm": 0.572,
+        "others_served_planted_arm": 0.266
+       },
+       "in_sample_gain": 0.01928
+      },
+      "naive_search_only": {
+       "shipped": true,
+       "correct": false,
+       "policy": "search: mens == false -> womens; channel == Web AND newbie == true -> womens; history_segment == 4) $350 - $500 AND rec\u2026",
+       "coverage": {
+        "segment_served_planted_arm": 0.731,
+        "others_served_planted_arm": 0.45
+       },
+       "in_sample_gain": 0.01275
+      },
+      "segvet": {
+       "shipped": true,
+       "correct": false,
+       "policy": "mens buyers -> mens, else womens",
+       "coverage": {
+        "segment_served_planted_arm": 0.46,
+        "others_served_planted_arm": 0.441
+       },
+       "verdicts": {
+        "PASS": 2,
+        "REFUSED": 2,
+        "NOT_ENOUGH_DATA": 2
+       },
+       "held_out_gain": 0.012950067223715056,
+       "ci": [
+        0.005916553621786715,
+        0.019811699241004344
+       ]
+      }
+     },
+     {
+      "trial": 3,
+      "seed": 7003,
+      "naive": {
+       "shipped": true,
+       "correct": false,
+       "policy": "fine-cell tree: 90 cells re-targeted of 237 (overfit control)",
+       "coverage": {
+        "segment_served_planted_arm": 0.557,
+        "others_served_planted_arm": 0.266
+       },
+       "in_sample_gain": 0.01977
+      },
+      "naive_search_only": {
+       "shipped": true,
+       "correct": false,
+       "policy": "search: mens == false -> womens; channel == Web AND newbie == true -> womens; history_segment == 4) $350 - $500 AND rec\u2026",
+       "coverage": {
+        "segment_served_planted_arm": 0.731,
+        "others_served_planted_arm": 0.45
+       },
+       "in_sample_gain": 0.01275
+      },
+      "segvet": {
+       "shipped": true,
+       "correct": false,
+       "policy": "mens buyers -> mens, else womens",
+       "coverage": {
+        "segment_served_planted_arm": 0.46,
+        "others_served_planted_arm": 0.441
+       },
+       "verdicts": {
+        "REFUSED": 2,
+        "PASS": 3,
+        "NOT_ENOUGH_DATA": 1
+       },
+       "held_out_gain": 0.010062428362025866,
+       "ci": [
+        0.003138218080507546,
+        0.016769958114520155
+       ]
+      }
+     },
+     {
+      "trial": 4,
+      "seed": 7004,
+      "naive": {
+       "shipped": true,
+       "correct": false,
+       "policy": "fine-cell tree: 96 cells re-targeted of 237 (overfit control)",
+       "coverage": {
+        "segment_served_planted_arm": 0.599,
+        "others_served_planted_arm": 0.266
+       },
+       "in_sample_gain": 0.01967
+      },
+      "naive_search_only": {
+       "shipped": true,
+       "correct": false,
+       "policy": "search: mens == false -> womens; channel == Web AND newbie == true -> womens; history_segment == 4) $350 - $500 AND rec\u2026",
+       "coverage": {
+        "segment_served_planted_arm": 0.731,
+        "others_served_planted_arm": 0.45
+       },
+       "in_sample_gain": 0.01242
+      },
+      "segvet": {
+       "shipped": true,
+       "correct": false,
+       "policy": "mens buyers -> mens, else womens",
+       "coverage": {
+        "segment_served_planted_arm": 0.46,
+        "others_served_planted_arm": 0.441
+       },
+       "verdicts": {
+        "NOT_ENOUGH_DATA": 1,
+        "PASS": 4,
+        "REFUSED": 1
+       },
+       "held_out_gain": 0.012885902361973844,
+       "ci": [
+        0.006231892764116217,
+        0.019673132577898485
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "planted: womens buyers -> womens, +0.05",
+    "truth": "real effect planted: womens == true (55.0% of units) under arm 'womens' +0.05 visit probability (0.1845 -> 0.2345 vs best other arm 0.1940 in the segment). Correct policy 'womens == true -> womens, else mens' beats 'all mens' by ~+0.0223 (from full-data real rates)",
+    "planted": {
+     "segment": "womens == true",
+     "arm": "womens",
+     "delta": 0.05,
+     "segment_share": 0.54971875,
+     "segment_rates_before_planting": {
+      "control": {
+       "rate": 0.11141583818992115,
+       "n": 11668
+      },
+      "mens": {
+       "rate": 0.19397395523023236,
+       "n": 11749
+      },
+      "womens": {
+       "rate": 0.18453038674033148,
+       "n": 11765
+      }
+     },
+     "expected_true_gain_of_correct_policy": 0.02229463083419231,
+     "planted_arm_becomes_best_in_segment": true
+    },
+    "naive": {
+     "shipped": 20,
+     "correct": 0,
+     "wrong": 20,
+     "rate": 0.0,
+     "rate_means": "detection rate (correct / trials)"
+    },
+    "naive_search_only": {
+     "shipped": 20,
+     "correct": 20,
+     "wrong": 0,
+     "rate": 1.0,
+     "rate_means": "detection rate (correct / trials)"
+    },
+    "segvet": {
+     "shipped": 20,
+     "correct": 20,
+     "wrong": 0,
+     "rate": 1.0,
+     "rate_means": "detection rate (correct / trials)"
+    },
+    "naive_claimed_in_sample_gain": {
+     "mean": 0.02872175434505849,
+     "min": 0.02660841360685859,
+     "max": 0.030122890313772438
+    },
+    "segvet_verdicts_all_candidates": {
+     "PASS": 111,
+     "NOT_ENOUGH_DATA": 1
+    },
+    "segvet_shipped_held_out_gain": {
+     "mean": 0.023429487510368725,
+     "min": 0.018061599606567946,
+     "max": 0.027448625605193594,
+     "n": 20,
+     "note": "held-out gain vs the binding baseline on the test half the policy was not chosen on"
+    },
+    "shipped_policies": {
+     "naive": {
+      "fine-cell tree: 100 cells re-targeted of 237 (overfit control)": 5,
+      "fine-cell tree: 102 cells re-targeted of 237 (overfit control)": 4,
+      "fine-cell tree: 104 cells re-targeted of 237 (overfit control)": 3,
+      "fine-cell tree: 105 cells re-targeted of 237 (overfit control)": 2,
+      "fine-cell tree: 106 cells re-targeted of 237 (overfit control)": 2
+     },
+     "naive_search_only": {
+      "search: mens == false -> womens; history_segment == 5) $500 - $750 AND womens == true -> \u2026": 8,
+      "search: mens == false -> womens; history_segment == 6) $750 - $1,000 AND womens == true -\u2026": 3,
+      "search: mens == false -> womens; history_segment == 4) $350 - $500 AND recency >= 10 -> w\u2026": 3,
+      "search: mens == false -> womens; newbie == true AND womens == true -> womens; history_seg\u2026": 3,
+      "search: mens == false -> womens; channel == Multichannel AND womens == true -> womens; hi\u2026": 2
+     },
+     "segvet": {
+      "mens buyers -> mens, else womens": 17,
+      "womens buyers -> womens, else mens": 2,
+      "search: mens == false -> womens; newbie == true AND womens == true -> womens; else mens": 1
+     }
+    },
+    "examples": [
+     {
+      "trial": 0,
+      "seed": 7000,
+      "naive": {
+       "shipped": true,
+       "correct": false,
+       "policy": "fine-cell tree: 100 cells re-targeted of 237 (overfit control)",
+       "coverage": {
+        "segment_served_planted_arm": 0.722,
+        "others_served_planted_arm": 0.08
+       },
+       "in_sample_gain": 0.02804
+      },
+      "naive_search_only": {
+       "shipped": true,
+       "correct": true,
+       "policy": "search: mens == false -> womens; history_segment == 6) $750 - $1,000 AND womens == true -> womens; history_segment == 4\u2026",
+       "coverage": {
+        "segment_served_planted_arm": 0.843,
+        "others_served_planted_arm": 0.013
+       },
+       "in_sample_gain": 0.02354
+      },
+      "segvet": {
+       "shipped": true,
+       "correct": true,
+       "policy": "womens buyers -> womens, else mens",
+       "coverage": {
+        "segment_served_planted_arm": 1.0,
+        "others_served_planted_arm": 0.0
+       },
+       "verdicts": {
+        "PASS": 6
+       },
+       "held_out_gain": 0.025108122647188313,
+       "ci": [
+        0.017255917143046598,
+        0.03302975810272227
+       ]
+      }
+     },
+     {
+      "trial": 1,
+      "seed": 7001,
+      "naive": {
+       "shipped": true,
+       "correct": false,
+       "policy": "fine-cell tree: 102 cells re-targeted of 237 (overfit control)",
+       "coverage": {
+        "segment_served_planted_arm": 0.74,
+        "others_served_planted_arm": 0.08
+       },
+       "in_sample_gain": 0.0284
+      },
+      "naive_search_only": {
+       "shipped": true,
+       "correct": true,
+       "policy": "search: mens == false -> womens; history_segment == 5) $500 - $750 AND womens == true -> womens; history_segment == 4) \u2026",
+       "coverage": {
+        "segment_served_planted_arm": 0.864,
+        "others_served_planted_arm": 0.013
+       },
+       "in_sample_gain": 0.0242
+      },
+      "segvet": {
+       "shipped": true,
+       "correct": true,
+       "policy": "mens buyers -> mens, else womens",
+       "coverage": {
+        "segment_served_planted_arm": 0.817,
+        "others_served_planted_arm": 0.0
+       },
+       "verdicts": {
+        "PASS": 5
+       },
+       "held_out_gain": 0.018061599606567946,
+       "ci": [
+        0.01138696036612168,
+        0.025149060915240638
+       ]
+      }
+     },
+     {
+      "trial": 2,
+      "seed": 7002,
+      "naive": {
+       "shipped": true,
+       "correct": false,
+       "policy": "fine-cell tree: 104 cells re-targeted of 237 (overfit control)",
+       "coverage": {
+        "segment_served_planted_arm": 0.755,
+        "others_served_planted_arm": 0.08
+       },
+       "in_sample_gain": 0.02798
+      },
+      "naive_search_only": {
+       "shipped": true,
+       "correct": true,
+       "policy": "search: mens == false -> womens; history_segment == 5) $500 - $750 AND womens == true -> womens; history_segment == 6) \u2026",
+       "coverage": {
+        "segment_served_planted_arm": 0.879,
+        "others_served_planted_arm": 0.0
+       },
+       "in_sample_gain": 0.02402
+      },
+      "segvet": {
+       "shipped": true,
+       "correct": true,
+       "policy": "mens buyers -> mens, else womens",
+       "coverage": {
+        "segment_served_planted_arm": 0.817,
+        "others_served_planted_arm": 0.0
+       },
+       "verdicts": {
+        "PASS": 6
+       },
+       "held_out_gain": 0.0249311204418817,
+       "ci": [
+        0.017635571664989243,
+        0.032136834901989896
+       ]
+      }
+     },
+     {
+      "trial": 3,
+      "seed": 7003,
+      "naive": {
+       "shipped": true,
+       "correct": false,
+       "policy": "fine-cell tree: 100 cells re-targeted of 237 (overfit control)",
+       "coverage": {
+        "segment_served_planted_arm": 0.694,
+        "others_served_planted_arm": 0.08
+       },
+       "in_sample_gain": 0.02857
+      },
+      "naive_search_only": {
+       "shipped": true,
+       "correct": true,
+       "policy": "search: mens == false -> womens; history_segment == 5) $500 - $750 AND womens == true -> womens; history_segment == 4) \u2026",
+       "coverage": {
+        "segment_served_planted_arm": 0.864,
+        "others_served_planted_arm": 0.013
+       },
+       "in_sample_gain": 0.02388
+      },
+      "segvet": {
+       "shipped": true,
+       "correct": true,
+       "policy": "mens buyers -> mens, else womens",
+       "coverage": {
+        "segment_served_planted_arm": 0.817,
+        "others_served_planted_arm": 0.0
+       },
+       "verdicts": {
+        "PASS": 6
+       },
+       "held_out_gain": 0.02096643581775748,
+       "ci": [
+        0.013599180006093782,
+        0.02819140771672923
+       ]
+      }
+     },
+     {
+      "trial": 4,
+      "seed": 7004,
+      "naive": {
+       "shipped": true,
+       "correct": false,
+       "policy": "fine-cell tree: 105 cells re-targeted of 237 (overfit control)",
+       "coverage": {
+        "segment_served_planted_arm": 0.752,
+        "others_served_planted_arm": 0.08
+       },
+       "in_sample_gain": 0.02958
+      },
+      "naive_search_only": {
+       "shipped": true,
+       "correct": true,
+       "policy": "search: mens == false -> womens; history_segment == 5) $500 - $750 AND womens == true -> womens; history_segment == 6) \u2026",
+       "coverage": {
+        "segment_served_planted_arm": 0.879,
+        "others_served_planted_arm": 0.0
+       },
+       "in_sample_gain": 0.02519
+      },
+      "segvet": {
+       "shipped": true,
+       "correct": true,
+       "policy": "mens buyers -> mens, else womens",
+       "coverage": {
+        "segment_served_planted_arm": 0.817,
+        "others_served_planted_arm": 0.0
+       },
+       "verdicts": {
+        "PASS": 6
+       },
+       "held_out_gain": 0.026879044795483253,
+       "ci": [
+        0.01967278748337087,
+        0.03378055814509184
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "real_data": {
+   "source": "run/global/report.json (segvet run, source flagsmith-postgres, seed 7)",
+   "n_train": 32000,
+   "n_test": 32000,
+   "best_in_sample_candidate": "fine-cell tree: 68 cells re-targeted of 237 (overfit control)",
+   "train_gain": 0.015257623975865997,
+   "held_out_gain": -0.008375669130368635,
+   "held_out_ci": [
+    -0.014422544669918026,
+    -0.0024415697432980774
+   ],
+   "verdict": "REFUSED",
+   "naive_would_ship": true,
+   "candidates": 6,
+   "passed": 0,
+   "recommendation": "don't segment: ship 'all mens' (no candidate beat it on held-out data)"
+  },
+  "seconds": 158.63
+ },
+ "gate_b": {
+  "kind": "gate_b_eval",
+  "generated_at": "2026-11-28T23:17:16+00:00",
+  "method": "Base document: run/env_before.json (real `flagsmith environment document`: email_campaign with the running Hillstrom experiment and its experiment-1-rollout override). Targeting cases add a segment override to a pre-existing plain feature 'eval_banner' (off for everyone). Population: Hillstrom customers' real traits (64,000 units) + 2 derived traits. account_no: 7-digit zero-padded Hillstrom row number (numeric-looking string, e.g. '0000123'); app_version: '3.<recency>.0' (recency 1-12). Hillstrom has no id/version fields; these two are derived deterministically from real columns and used only by the F3/F6 cases. users_affected is computed with Flagsmith's engine (segvet.harness = SDK mappers + flag_engine). Segment Vet = gate_b.check_change + lint.lint_rules on the changed segment. caught = any block finding, or a warn finding with a trap code (FLIP excluded: it is the neutral before/after diff emitted for every change); the same rule decides false alarms on safe changes. flagsmith_alone states only what repo evidence supports (see basis).",
+  "base_document": "run/env_before.json",
+  "population": 64000,
+  "cases": [
+   {
+    "id": "F1",
+    "finding": "F1",
+    "change": "Add a segment override 'womens == true' on email_campaign (running experiment) with the SAME variant weights as the experiment (mens 33.33 / womens 33.33), placed first",
+    "truth": "harmful",
+    "users_affected": 23294,
+    "population": 64000,
+    "truth_detail": {
+     "truth_rule": "intended: nobody's served email_campaign value changes; affected = served value changed (Flagsmith's engine, before vs after)",
+     "value_changed": 23294,
+     "variant_label_changed": 23294
+    },
+    "flagsmith_alone": {
+     "accepted": true,
+     "warned": false,
+     "basis": "Live: the change saved without error and Flagsmith's own results page later counted the moved users as excluded_identities (577/553/563, equal to Gate B's prediction) without naming a cause (README \u00a71, scripts/findings/live_f1_excluded.py). Placing it first goes through the dashboard's v1 update-priorities endpoint, which has no system-segment check (NOTES, Gate B gotchas).",
+     "evidence": "live"
+    },
+    "segvet": {
+     "caught": true,
+     "blocked": true,
+     "severity": "block",
+     "code": "F1",
+     "expected_code": "F1",
+     "expected_code_found": true,
+     "message": "'email_campaign': 23294 identities are RE-BUCKETED although their variant weights are identical before and after. Cause: the serving feature state changed, and each feature state hashes variants with its own seed ([seed, identity key]). 23294 moved from segment 'experiment-1-rollout' (seed 2) to segment 'eval-f1-womens' (seed 103). The feature has a running experiment: these identities become 'exc",
+     "all_findings": [
+      "F1/block/gate_b",
+      "FLIP/block/gate_b"
+     ]
+    }
+   },
+   {
+    "id": "F12",
+    "finding": "F12",
+    "change": "Create the experiment on email_campaign (before starting it): Core resets the default weights and adds the experiment-1-rollout override with a new hashing seed",
+    "truth": "harmful",
+    "users_affected": 42714,
+    "population": 64000,
+    "truth_detail": {
+     "truth_rule": "intended: nobody's served email_campaign value changes; affected = served value changed (Flagsmith's engine, before vs after)",
+     "value_changed": 42714,
+     "variant_label_changed": 42714
+    },
+    "flagsmith_alone": {
+     "accepted": true,
+     "warned": false,
+     "basis": "Flagsmith performs this change itself on experiment create. Live: 193/300 identities changed value at create, predicted = observed; 6 throwaway experiments likewise (NOTES, F12 live). No warning in the create response.",
+     "evidence": "live"
+    },
+    "segvet": {
+     "caught": true,
+     "blocked": true,
+     "severity": "block",
+     "code": "F12",
+     "expected_code": "F12",
+     "expected_code_found": true,
+     "message": "'email_campaign': creating the experiment re-buckets 42714/64000 identities before it starts: the system rollout override has its own hashing seed. 42714 moved from environment default (seed 1) to segment 'experiment-1-rollout' (seed 2). Anyone who already saw a variant may now see another.",
+     "all_findings": [
+      "F12/warn/gate_b",
+      "FLIP/block/gate_b"
+     ]
+    }
+   },
+   {
+    "id": "F7",
+    "finding": "F7",
+    "change": "Add a segment override 'womens == true' on email_campaign without variants (dashboard / v1 API), placed first",
+    "truth": "harmful",
+    "users_affected": 23362,
+    "population": 64000,
+    "truth_detail": {
+     "truth_rule": "intended: nobody's served email_campaign value changes; affected = served value changed (Flagsmith's engine, before vs after)",
+     "value_changed": 23362,
+     "variant_label_changed": 35182
+    },
+    "flagsmith_alone": {
+     "accepted": true,
+     "warned": false,
+     "basis": "Live via the classic v1 API (dashboard path): the override saved with 0 variants and all 433 matched identities got control (NOTES, F7 live). The CLI path is immune: it copies the variants.",
+     "evidence": "live"
+    },
+    "segvet": {
+     "caught": true,
+     "blocked": true,
+     "severity": "block",
+     "code": "F7",
+     "expected_code": "F7",
+     "expected_code_found": true,
+     "message": "Segment override 'eval-f7-womens' on multivariate feature 'email_campaign' has no variants: the A/B split stops for its 35182 matched identities, who all get 'none'. Send explicit variants with the override (and accept the F1 re-bucketing), or use a fixed-value override on purpose.",
+     "all_findings": [
+      "F7/block/gate_b",
+      "FLIP/block/gate_b"
+     ]
+    }
+   },
+   {
+    "id": "F3",
+    "finding": "F3",
+    "change": "Turn eval_banner on for 120 accounts: account_no IN \"0000001,\u2026,0000120\"",
+    "truth": "harmful",
+    "users_affected": 120,
+    "population": 64000,
+    "truth_detail": {
+     "truth_rule": "affected = users whose flag (engine, after) differs from what the condition reads like",
+     "intended_on": 120,
+     "engine_on": 0,
+     "missed": 120,
+     "wrongly_on": 0
+    },
+    "flagsmith_alone": {
+     "accepted": true,
+     "warned": false,
+     "basis": "Flagsmith Core validates segment conditions for structure and limits only (rules depth 2, 100 conditions, 1000-char values) and str()-coerces the value (segments/serializers.py, spot-checked in flagsmith-repo.md); it does not check a value against the trait's type or the engine's coercion rules. Engine behaviour executed offline in flag_engine (tests/test_lint.py); the save itself was not exercised live in this repo.",
+     "evidence": "code+engine"
+    },
+    "segvet": {
+     "caught": true,
+     "blocked": true,
+     "severity": "block",
+     "code": "F3",
+     "expected_code": "F3",
+     "expected_code_found": true,
+     "message": "IN element '0000001' looks numeric. A string trait with that value is coerced to 1 before matching, and the engine compares only str(int) with IN (floats never), so it can never match.",
+     "all_findings": [
+      "F3/block/lint"
+     ]
+    }
+   },
+   {
+    "id": "F4",
+    "finding": "F4",
+    "change": "eval_banner on for zip_code IN \"['Urban', 'Rural']\" (a JSON list posted to the raw API)",
+    "truth": "harmful",
+    "users_affected": 35224,
+    "population": 64000,
+    "truth_detail": {
+     "truth_rule": "affected = users whose flag (engine, after) differs from what the condition reads like",
+     "intended_on": 35224,
+     "engine_on": 0,
+     "missed": 35224,
+     "wrongly_on": 0
+    },
+    "flagsmith_alone": {
+     "accepted": true,
+     "warned": false,
+     "basis": "Flagsmith Core validates segment conditions for structure and limits only (rules depth 2, 100 conditions, 1000-char values) and str()-coerces the value (segments/serializers.py, spot-checked in flagsmith-repo.md); it does not check a value against the trait's type or the engine's coercion rules. Engine behaviour executed offline in flag_engine (tests/test_lint.py); the save itself was not exercised live in this repo. F4: ConditionSerializer.to_internal_value stores str(list).",
+     "evidence": "code+engine"
+    },
+    "segvet": {
+     "caught": true,
+     "blocked": true,
+     "severity": "block",
+     "code": "F4",
+     "expected_code": "F4",
+     "expected_code_found": true,
+     "message": "IN value \"['Urban', 'Rural']\" is a Python list repr: split on commas it is \"['US'\" and \" 'CA']\", so it matches nobody.",
+     "all_findings": [
+      "F4/block/lint"
+     ]
+    }
+   },
+   {
+    "id": "F5",
+    "finding": "F5",
+    "change": "eval_banner on for womens IN \"true\" (bool trait)",
+    "truth": "harmful",
+    "users_affected": 35182,
+    "population": 64000,
+    "truth_detail": {
+     "truth_rule": "affected = users whose flag (engine, after) differs from what the condition reads like",
+     "intended_on": 35182,
+     "engine_on": 0,
+     "missed": 35182,
+     "wrongly_on": 0
+    },
+    "flagsmith_alone": {
+     "accepted": true,
+     "warned": false,
+     "basis": "Flagsmith Core validates segment conditions for structure and limits only (rules depth 2, 100 conditions, 1000-char values) and str()-coerces the value (segments/serializers.py, spot-checked in flagsmith-repo.md); it does not check a value against the trait's type or the engine's coercion rules. Engine behaviour executed offline in flag_engine (tests/test_lint.py); the save itself was not exercised live in this repo.",
+     "evidence": "code+engine"
+    },
+    "segvet": {
+     "caught": true,
+     "blocked": true,
+     "severity": "block",
+     "code": "F5",
+     "expected_code": "F5",
+     "expected_code_found": true,
+     "message": "IN on a boolean trait never matches: the engine stringifies only int values before the membership test, so True is never in {'true', 'True'}.",
+     "all_findings": [
+      "F5/block/lint"
+     ]
+    }
+   },
+   {
+    "id": "F6",
+    "finding": "F6",
+    "change": "eval_banner on for app_version >= \"3.2.0\" (no :semver suffix)",
+    "truth": "harmful",
+    "users_affected": 13401,
+    "population": 64000,
+    "truth_detail": {
+     "truth_rule": "affected = users whose flag (engine, after) differs from what the condition reads like",
+     "intended_on": 55048,
+     "engine_on": 41647,
+     "missed": 13401,
+     "wrongly_on": 0
+    },
+    "flagsmith_alone": {
+     "accepted": true,
+     "warned": false,
+     "basis": "Flagsmith Core validates segment conditions for structure and limits only (rules depth 2, 100 conditions, 1000-char values) and str()-coerces the value (segments/serializers.py, spot-checked in flagsmith-repo.md); it does not check a value against the trait's type or the engine's coercion rules. Engine behaviour executed offline in flag_engine (tests/test_lint.py); the save itself was not exercised live in this repo.",
+     "evidence": "code+engine"
+    },
+    "segvet": {
+     "caught": true,
+     "blocked": false,
+     "severity": "warn",
+     "code": "F6",
+     "expected_code": "F6",
+     "expected_code_found": true,
+     "message": "'3.2.0' looks like a version but has no ':semver' suffix, so GREATER_THAN_INCLUSIVE compares strings: '3.10.0' < '3.2.0'.",
+     "all_findings": [
+      "F6/warn/lint",
+      "FLIP/warn/gate_b"
+     ]
+    }
+   },
+   {
+    "id": "F2",
+    "finding": "F2",
+    "change": "eval_banner on for history_segment REGEX '\\\\$1,000 \\\\+' (the '7) $1,000 +' customers; unanchored)",
+    "truth": "harmful",
+    "users_affected": 1308,
+    "population": 64000,
+    "truth_detail": {
+     "truth_rule": "affected = users whose flag (engine, after) differs from what the condition reads like",
+     "intended_on": 1308,
+     "engine_on": 0,
+     "missed": 1308,
+     "wrongly_on": 0
+    },
+    "flagsmith_alone": {
+     "accepted": true,
+     "warned": false,
+     "basis": "Flagsmith Core validates segment conditions for structure and limits only (rules depth 2, 100 conditions, 1000-char values) and str()-coerces the value (segments/serializers.py, spot-checked in flagsmith-repo.md); it does not check a value against the trait's type or the engine's coercion rules. Engine behaviour executed offline in flag_engine (tests/test_lint.py); the save itself was not exercised live in this repo. Truth = an unanchored SDK (Node) matches these users, the server/Python engine does not.",
+     "evidence": "code+engine"
+    },
+    "segvet": {
+     "caught": true,
+     "blocked": false,
+     "severity": "warn",
+     "code": "F2",
+     "expected_code": "F2",
+     "expected_code_found": true,
+     "message": "Segment 'eval-F2': REGEX history_segment '\\\\$1,000 \\\\+' disagrees across SDKs for 1308 identities: the server/Python engine anchors at the start (re.match) and says NO, while Node and other unanchored SDKs say YES. Anchor it explicitly (e.g. '^\\$1,000 \\+' or '.*\\$1,000 \\+') so every SDK agrees.",
+     "all_findings": [
+      "F2/warn/gate_b",
+      "F2/warn/lint"
+     ]
+    }
+   },
+   {
+    "id": "IN_WHITESPACE",
+    "finding": "IN_WHITESPACE",
+    "change": "eval_banner on for zip_code IN \"Urban, Rural\" (space after the comma)",
+    "truth": "harmful",
+    "users_affected": 9563,
+    "population": 64000,
+    "truth_detail": {
+     "truth_rule": "affected = users whose flag (engine, after) differs from what the condition reads like",
+     "intended_on": 35224,
+     "engine_on": 25661,
+     "missed": 9563,
+     "wrongly_on": 0
+    },
+    "flagsmith_alone": {
+     "accepted": true,
+     "warned": false,
+     "basis": "Flagsmith Core validates segment conditions for structure and limits only (rules depth 2, 100 conditions, 1000-char values) and str()-coerces the value (segments/serializers.py, spot-checked in flagsmith-repo.md); it does not check a value against the trait's type or the engine's coercion rules. Engine behaviour executed offline in flag_engine (tests/test_lint.py); the save itself was not exercised live in this repo.",
+     "evidence": "code+engine"
+    },
+    "segvet": {
+     "caught": true,
+     "blocked": true,
+     "severity": "block",
+     "code": "IN_WHITESPACE",
+     "expected_code": "IN_WHITESPACE",
+     "expected_code_found": true,
+     "message": "IN value 'Urban, Rural' has spaces around commas. The engine splits on ',' without stripping, so ' CA' only matches a trait value with a leading space.",
+     "all_findings": [
+      "FLIP/warn/gate_b",
+      "IN_WHITESPACE/block/lint"
+     ]
+    }
+   },
+   {
+    "id": "BOOL_EQUAL",
+    "finding": "BOOL_EQUAL",
+    "change": "eval_banner on for newbie EQUAL \"FALSE\" (meaning existing customers)",
+    "truth": "harmful",
+    "users_affected": 64000,
+    "population": 64000,
+    "truth_detail": {
+     "truth_rule": "affected = users whose flag (engine, after) differs from what the condition reads like",
+     "intended_on": 31856,
+     "engine_on": 32144,
+     "missed": 31856,
+     "wrongly_on": 32144
+    },
+    "flagsmith_alone": {
+     "accepted": true,
+     "warned": false,
+     "basis": "Flagsmith Core validates segment conditions for structure and limits only (rules depth 2, 100 conditions, 1000-char values) and str()-coerces the value (segments/serializers.py, spot-checked in flagsmith-repo.md); it does not check a value against the trait's type or the engine's coercion rules. Engine behaviour executed offline in flag_engine (tests/test_lint.py); the save itself was not exercised live in this repo.",
+     "evidence": "code+engine"
+    },
+    "segvet": {
+     "caught": true,
+     "blocked": true,
+     "severity": "block",
+     "code": "BOOL_EQUAL",
+     "expected_code": "BOOL_EQUAL",
+     "expected_code_found": true,
+     "message": "EQUAL 'FALSE' on a boolean trait: the engine casts any value other than 'False'/'false' to True, so this compares against True.",
+     "all_findings": [
+      "BOOL_EQUAL/block/lint",
+      "FLIP/warn/gate_b"
+     ]
+    }
+   },
+   {
+    "id": "SAFE-bool-equal",
+    "finding": null,
+    "change": "eval_banner on for womens EQUAL \"true\"",
+    "truth": "safe",
+    "users_affected": 0,
+    "population": 64000,
+    "truth_detail": {
+     "truth_rule": "affected = users whose flag (engine, after) differs from what the condition reads like",
+     "intended_on": 35182,
+     "engine_on": 35182,
+     "missed": 0,
+     "wrongly_on": 0
+    },
+    "flagsmith_alone": {
+     "accepted": true,
+     "warned": false,
+     "basis": "Valid condition; the engine does what it reads like. Nothing to warn about.",
+     "evidence": "code+engine"
+    },
+    "segvet": {
+     "caught": false,
+     "blocked": false,
+     "severity": null,
+     "code": null,
+     "expected_code": null,
+     "expected_code_found": false,
+     "message": "no alarm; findings: FLIP/warn",
+     "all_findings": [
+      "FLIP/warn/gate_b"
+     ]
+    }
+   },
+   {
+    "id": "SAFE-in-csv",
+    "finding": null,
+    "change": "eval_banner on for zip_code IN \"Urban,Rural\"",
+    "truth": "safe",
+    "users_affected": 0,
+    "population": 64000,
+    "truth_detail": {
+     "truth_rule": "affected = users whose flag (engine, after) differs from what the condition reads like",
+     "intended_on": 35224,
+     "engine_on": 35224,
+     "missed": 0,
+     "wrongly_on": 0
+    },
+    "flagsmith_alone": {
+     "accepted": true,
+     "warned": false,
+     "basis": "Valid condition; the engine does what it reads like. Nothing to warn about.",
+     "evidence": "code+engine"
+    },
+    "segvet": {
+     "caught": false,
+     "blocked": false,
+     "severity": null,
+     "code": null,
+     "expected_code": null,
+     "expected_code_found": false,
+     "message": "no alarm; findings: FLIP/warn",
+     "all_findings": [
+      "FLIP/warn/gate_b"
+     ]
+    }
+   },
+   {
+    "id": "SAFE-bool-false",
+    "finding": null,
+    "change": "eval_banner on for newbie EQUAL \"false\"",
+    "truth": "safe",
+    "users_affected": 0,
+    "population": 64000,
+    "truth_detail": {
+     "truth_rule": "affected = users whose flag (engine, after) differs from what the condition reads like",
+     "intended_on": 31856,
+     "engine_on": 31856,
+     "missed": 0,
+     "wrongly_on": 0
+    },
+    "flagsmith_alone": {
+     "accepted": true,
+     "warned": false,
+     "basis": "Valid condition; the engine does what it reads like. Nothing to warn about.",
+     "evidence": "code+engine"
+    },
+    "segvet": {
+     "caught": false,
+     "blocked": false,
+     "severity": null,
+     "code": null,
+     "expected_code": null,
+     "expected_code_found": false,
+     "message": "no alarm; findings: FLIP/warn",
+     "all_findings": [
+      "FLIP/warn/gate_b"
+     ]
+    }
+   },
+   {
+    "id": "SAFE-semver",
+    "finding": null,
+    "change": "eval_banner on for app_version >= \"3.2.0:semver\"",
+    "truth": "safe",
+    "users_affected": 0,
+    "population": 64000,
+    "truth_detail": {
+     "truth_rule": "affected = users whose flag (engine, after) differs from what the condition reads like",
+     "intended_on": 55048,
+     "engine_on": 55048,
+     "missed": 0,
+     "wrongly_on": 0
+    },
+    "flagsmith_alone": {
+     "accepted": true,
+     "warned": false,
+     "basis": "Valid condition; the engine does what it reads like. Nothing to warn about.",
+     "evidence": "code+engine"
+    },
+    "segvet": {
+     "caught": false,
+     "blocked": false,
+     "severity": null,
+     "code": null,
+     "expected_code": null,
+     "expected_code_found": false,
+     "message": "no alarm; findings: FLIP/warn",
+     "all_findings": [
+      "FLIP/warn/gate_b"
+     ]
+    }
+   },
+   {
+    "id": "SAFE-regex-anchored",
+    "finding": null,
+    "change": "eval_banner on for history_segment REGEX '.*\\$1,000 \\+'",
+    "truth": "safe",
+    "users_affected": 0,
+    "population": 64000,
+    "truth_detail": {
+     "truth_rule": "affected = users whose flag (engine, after) differs from what the condition reads like",
+     "intended_on": 1308,
+     "engine_on": 1308,
+     "missed": 0,
+     "wrongly_on": 0
+    },
+    "flagsmith_alone": {
+     "accepted": true,
+     "warned": false,
+     "basis": "Valid condition; the engine does what it reads like. Nothing to warn about.",
+     "evidence": "code+engine"
+    },
+    "segvet": {
+     "caught": false,
+     "blocked": false,
+     "severity": null,
+     "code": null,
+     "expected_code": null,
+     "expected_code_found": false,
+     "message": "no alarm; findings: FLIP/warn",
+     "all_findings": [
+      "FLIP/warn/gate_b"
+     ]
+    }
+   },
+   {
+    "id": "SAFE-equal-numeric-string",
+    "finding": null,
+    "change": "eval_banner on for account_no EQUAL \"0000123\"",
+    "truth": "safe",
+    "users_affected": 0,
+    "population": 64000,
+    "truth_detail": {
+     "truth_rule": "affected = users whose flag (engine, after) differs from what the condition reads like",
+     "intended_on": 1,
+     "engine_on": 1,
+     "missed": 0,
+     "wrongly_on": 0
+    },
+    "flagsmith_alone": {
+     "accepted": true,
+     "warned": false,
+     "basis": "Valid condition; the engine does what it reads like. Nothing to warn about.",
+     "evidence": "code+engine"
+    },
+    "segvet": {
+     "caught": false,
+     "blocked": false,
+     "severity": null,
+     "code": null,
+     "expected_code": null,
+     "expected_code_found": false,
+     "message": "no alarm; findings: FLIP/warn",
+     "all_findings": [
+      "FLIP/warn/gate_b"
+     ]
+    }
+   },
+   {
+    "id": "SAFE-numeric-range",
+    "finding": null,
+    "change": "eval_banner on for history >= \"500\" (float trait)",
+    "truth": "safe",
+    "users_affected": 0,
+    "population": 64000,
+    "truth_detail": {
+     "truth_rule": "affected = users whose flag (engine, after) differs from what the condition reads like",
+     "intended_on": 8078,
+     "engine_on": 8078,
+     "missed": 0,
+     "wrongly_on": 0
+    },
+    "flagsmith_alone": {
+     "accepted": true,
+     "warned": false,
+     "basis": "Valid condition; the engine does what it reads like. Nothing to warn about.",
+     "evidence": "code+engine"
+    },
+    "segvet": {
+     "caught": false,
+     "blocked": false,
+     "severity": null,
+     "code": null,
+     "expected_code": null,
+     "expected_code_found": false,
+     "message": "no alarm; findings: FLIP/warn",
+     "all_findings": [
+      "FLIP/warn/gate_b"
+     ]
+    }
+   }
+  ],
+  "summary": {
+   "harmful": 10,
+   "caught": 10,
+   "blocked": 8,
+   "expected_code_found": 10,
+   "missed": [],
+   "safe": 7,
+   "false_alarms": 0,
+   "false_alarm_ids": [],
+   "safe_with_mismatch": [],
+   "safe_with_neutral_flip_warn": 7,
+   "users_at_risk": 248168,
+   "users_protected": 248168,
+   "flagsmith_alone_warned": 0
+  },
+  "seconds": 52.7
+ }
+}
