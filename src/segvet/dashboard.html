@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Segment Vet Live</title>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f6f6f4; --card:#ffffff; --line:#e4e4e0; --ink:#191919; --ink2:#666666; --ink3:#8c8c8c;
+  --s1:#257de0; --s2:#f47230;
+  --good:#008a17; --good-bg:#e5f4e8; --warn:#b77d00; --warn-bg:#fbf1dc; --bad:#d23a3b; --bad-bg:#fbe7e7;
+  --idle:#c9c9c4; --accent:#6a4ce2;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --bg:#111111; --card:#191919; --line:#2c2c2c; --ink:#efefef; --ink2:#9c9c9c; --ink3:#777;
+    --s1:#338ced; --s2:#e76624;
+    --good:#0aac23; --good-bg:#10291a; --warn:#d28e05; --warn-bg:#2c2412; --bad:#eb6263; --bad-bg:#311a1a;
+    --idle:#3a3a3a; --accent:#9887ef;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#111111; --card:#191919; --line:#2c2c2c; --ink:#efefef; --ink2:#9c9c9c; --ink3:#777;
+  --s1:#338ced; --s2:#e76624;
+  --good:#0aac23; --good-bg:#10291a; --warn:#d28e05; --warn-bg:#2c2412; --bad:#eb6263; --bad-bg:#311a1a;
+  --idle:#3a3a3a; --accent:#9887ef;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 40px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:16px}
+h1{font-size:20px;margin:0;font-weight:650;letter-spacing:-.01em}
+h1 small{font-weight:400;color:var(--ink2);font-size:14px;margin-left:6px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);margin:0 0 12px;font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:3px 10px;font-size:12px;color:var(--ink2)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--idle)}
+.dot.on{background:var(--good)} .dot.off{background:var(--bad)}
+.spacer{flex:1}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(12,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.c12{grid-column:span 12}.c8{grid-column:span 8}.c7{grid-column:span 7}.c6{grid-column:span 6}.c5{grid-column:span 5}.c4{grid-column:span 4}
+@media (max-width:900px){.c8,.c7,.c6,.c5,.c4{grid-column:span 12}}
+.muted{color:var(--ink2)} .small{font-size:12px}
+code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--bg);padding:1px 5px;border-radius:4px}
+/* pipeline */
+.pipe{display:flex;align-items:stretch;gap:0;overflow-x:auto;padding-bottom:4px}
+.node{flex:1 1 0;min-width:118px;border:1.5px solid var(--line);border-radius:10px;padding:10px 10px 9px;background:var(--card);position:relative;transition:border-color .3s,background .3s}
+.node .t{font-weight:600;font-size:13px}
+.node .m{font-size:12px;color:var(--ink2);margin-top:3px;min-height:34px}
+.node .when{font-size:11px;color:var(--ink3);margin-top:2px}
+.node.done{border-color:var(--good);background:var(--good-bg)}
+.node.block{border-color:var(--bad);background:var(--bad-bg)}
+.node.warn{border-color:var(--warn);background:var(--warn-bg)}
+.node.running{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--accent) 10%,transparent)}}
+.arrow{flex:0 0 18px;display:flex;align-items:center;justify-content:center;color:var(--ink3)}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;border-radius:5px;padding:1px 6px;white-space:nowrap}
+.b-good{color:var(--good);background:var(--good-bg)} .b-bad{color:var(--bad);background:var(--bad-bg)}
+.b-warn{color:var(--warn);background:var(--warn-bg)} .b-idle{color:var(--ink2);background:var(--bg)}
+/* versus */
+.vs{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.vs>div{padding:10px 12px;border-top:1px solid var(--line)}
+.vs>.h{border-top:0;font-size:12px;font-weight:600;color:var(--ink2);background:var(--bg)}
+.vs .num{font-size:22px;font-weight:650;font-variant-numeric:tabular-nums;line-height:1.1}
+.vs .sub{font-size:11px;color:var(--ink2)}
+.vs .bad{color:var(--bad)} .vs .good{color:var(--good)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.tile{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.tile .v{font-size:24px;font-weight:650;font-variant-numeric:tabular-nums}
+.tile .l{font-size:12px;color:var(--ink2)}
+svg text{fill:var(--ink2);font-size:11px}
+svg .lbl{fill:var(--ink);font-size:12px}
+.tabs{display:inline-flex;gap:4px;margin-left:8px}
+.tabs button{font:inherit;font-size:12px;border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:6px;padding:2px 8px;cursor:pointer}
+.tabs button.on{color:var(--ink);border-color:var(--ink3)}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+td,th{padding:5px 6px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--ink2);border-top:0;font-size:12px}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.feed{max-height:300px;overflow:auto}
+.feed div{display:flex;gap:8px;padding:4px 0;border-top:1px solid var(--line);font-size:12.5px}
+.feed div:first-child{border-top:0}
+.feed .cmd{font-family:ui-monospace,Menlo,monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.flash{animation:flash 1.2s ease-out}
+@keyframes flash{from{background:color-mix(in srgb,var(--accent) 22%,transparent)}to{background:transparent}}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--ink2);margin:4px 0 6px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.empty{color:var(--ink3);font-size:12.5px;padding:8px 0}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Segment Vet <small>live on self-hosted Flagsmith</small></h1>
+  <span class="pill" id="fs"><span class="dot"></span>Flagsmith</span>
+  <span class="pill" id="runningPill" hidden><span class="dot" style="background:var(--accent)"></span><span></span></span>
+  <span class="spacer"></span>
+  <span class="pill" id="updated">connecting…</span>
+</header>
+
+<div class="grid">
+  <section class="card c12">
+    <h2>Pipeline: what happened, step by step</h2>
+    <div class="pipe" id="pipe"></div>
+  </section>
+
+  <section class="card c7">
+    <h2>Flagsmith alone vs. with Segment Vet</h2>
+    <div id="vs"></div>
+    <div class="small muted" id="vsNote" style="margin-top:8px"></div>
+  </section>
+
+  <section class="card c5">
+    <h2>Gate B prediction vs. Flagsmith's own count</h2>
+    <div class="legend"><span><i style="background:var(--s1)"></i>Segment Vet predicted (before save)</span><span><i style="background:var(--s2)"></i>Flagsmith "excluded identities" (after)</span></div>
+    <div id="f1"></div>
+    <div class="small muted" id="f1Note"></div>
+  </section>
+
+  <section class="card c8">
+    <h2>Gate A: in-sample win vs. held-out truth <span class="tabs" id="ctxTabs"></span></h2>
+    <div class="legend"><span><i style="background:transparent;border:2px solid var(--s1);border-radius:50%"></i>in-sample gain (what a dashboard shows)</span><span><i style="background:var(--s2);border-radius:50%"></i>held-out gain, 95% CI (new customers)</span></div>
+    <div id="gateA"></div>
+    <div class="small muted" id="gateANote"></div>
+  </section>
+
+  <section class="card c4">
+    <h2>Flagsmith right now</h2>
+    <div class="tiles" id="fsTiles"></div>
+    <div id="fsRates" style="margin-top:12px"></div>
+  </section>
+
+  <section class="card c7">
+    <h2>Silent-break eval: trap changes</h2>
+    <div id="gbEval"></div>
+  </section>
+
+  <section class="card c5">
+    <h2>Terminal activity <span class="muted small" style="text-transform:none;letter-spacing:0">(every <code>segvet</code> command)</span></h2>
+    <div class="feed" id="feed"></div>
+    <div class="tiles" id="health" style="margin-top:12px"></div>
+  </section>
+</div>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const fmt = n => n == null ? "–" : Number(n).toLocaleString();
+const pct = (x, d=0) => x == null ? "–" : (100*x).toFixed(d) + "%";
+const pp = x => x == null ? "–" : (x>=0?"+":"") + (100*x).toFixed(2) + " pp";
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ago = iso => { if(!iso) return ""; const t = (Date.now() - new Date(iso).getTime())/1000;
+  if (isNaN(t)) return ""; if (t<60) return Math.max(0,Math.round(t))+"s ago"; if (t<3600) return Math.round(t/60)+"m ago";
+  if (t<86400) return Math.round(t/3600)+"h ago"; return Math.round(t/86400)+"d ago"; };
+const STAGE_OF = {replay:"data", ingest:"data", run:"gateA", "gate-b":"gateB", lint:"gateB", findings:"gateB",
+                  approve:"approve", apply:"apply", verify:"verify", rollback:"rollback", eval:"eval"};
+let S = null, ctx = "global", lastActivity = "";
+
+function verdictBadge(v){
+  const m = {PASS:["b-good","✓ PASS"], REFUSED:["b-bad","✕ REFUSED"], NOT_ENOUGH_DATA:["b-warn","? NOT ENOUGH DATA"], BASELINE:["b-idle","baseline"]};
+  const [c,t] = m[v] || ["b-idle", v||"–"]; return `<span class="badge ${c}">${t}</span>`;
+}
+
+function pipeline(){
+  const fs = S.flagsmith, d = S.deploy, ga = S.gate_a.global, running = new Set(S.running.map(r => STAGE_OF[r.command]));
+  const exp = fs.exposures, total = exp ? Object.values(exp.by_variant).reduce((a,b)=>a+b,0) : null;
+  const rows = ga ? ga.rows.filter(r => r.verdict !== "BASELINE") : [];
+  const passN = rows.filter(r => r.verdict==="PASS").length;
+  const ap = d.applied, rolled = ap && ap.rolled_back_at;
+  const nodes = [
+    {id:"data", t:"Real data in Flagsmith", st: fs.up && total ? "done" : (fs.up ? "" : "block"),
+     m: fs.up ? (total ? `${fmt(total)} users exposed · ${fmt(exp.excluded)} excluded` : "no exposures yet") : "Flagsmith down", w: exp && exp.as_of},
+    {id:"gateA", t:"Gate A · honest test", st: ga ? (passN ? "done" : "warn") : "",
+     m: ga ? `${passN} passed · ${rows.length-passN} not proven<br>→ ${esc((ga.best_baseline && !passN) ? "ship “"+ga.best_baseline+"”" : "ship PASS")}` : "not run", w: ga && ga.at},
+    {id:"gateB", t:"Gate B · safety", st: d.plan ? (d.plan.blocking ? "block" : "done") : "",
+     m: d.plan ? (d.plan.blocking ? `BLOCKED: ${d.plan.findings.filter(f=>f.severity==="block").map(f=>f.code).join(", ")}` : `clear · engine ran ${fmt(d.plan.population)} users`) + (d.unsafe && d.unsafe.blocking ? `<br>unsafe plan blocked (${fmt(d.unsafe.flips)})` : "") : "no plan", w: d.plan && d.plan.at},
+    {id:"approve", t:"Human approves", st: d.approved ? "done" : "", m: d.approved ? `plan ${esc(d.plan.plan_hash)} sealed` : "waiting for a human", w: d.approved_at},
+    {id:"apply", t:"Apply via flagsmith CLI", st: ap && !ap.dry_run ? (rolled ? "done" : "done") : "",
+     m: ap ? `${ap.dry_run ? "dry run" : "wrote"} ${esc((ap.created||[]).map(c=>Object.values(c)[0]).join(", "))}` : "nothing written", w: ap && ap.at},
+    {id:"verify", t:"Verify vs live API", st: d.verify ? (d.verify.ok ? "done" : "block") : "",
+     m: d.verify ? `offline ${fmt(d.verify.offline.agree)}/${fmt(d.verify.offline.units)}<br>live ${d.verify.live.agree}/${d.verify.live.sampled}` : "not run", w: d.verify && d.verify.at},
+    {id:"rollback", t:"Rollback", st: rolled ? "done" : "", m: rolled ? "removed exactly what apply wrote" : (ap ? "change is live" : "–"), w: rolled},
+  ];
+  $("#pipe").innerHTML = nodes.map((n,i) => (i?'<div class="arrow">→</div>':"") +
+    `<div class="node ${n.st} ${running.has(n.id)?"running":""}"><div class="t">${n.t}</div><div class="m">${n.m}</div><div class="when">${running.has(n.id)?"running now…":ago(n.w)}</div></div>`).join("");
+}
+
+function versus(){
+  const ea = S.evals.gate_a, eb = S.evals.gate_b, f1 = S.f1_live, ga = S.gate_a.global;
+  const cell = (num, sub, cls="") => `<div><div class="num ${cls}">${num}</div><div class="sub">${sub}</div></div>`;
+  let html = `<div class="vs"><div class="h">Question</div><div class="h">Flagsmith alone</div><div class="h">+ Segment Vet</div>`;
+  const nul = ea && ea.scenarios.find(s => /no real effect/i.test(s.truth));
+  const pls = ea ? ea.scenarios.filter(s => !/no real effect/i.test(s.truth)) : [];
+  if (nul) html += `<div>Fake segments shipped<div class="sub">${ea.trials} worlds with no real effect (real Hillstrom rows, arms shuffled)</div></div>`
+    + cell(pct(nul.naive.rate), `${nul.naive.shipped}/${ea.trials} shipped a fake win`, nul.naive.rate>0.05?"bad":"") + cell(pct(nul.segvet.rate), `${nul.segvet.shipped}/${ea.trials} shipped`, nul.segvet.rate<=0.05?"good":"bad");
+  pls.forEach(pl => { const n = ea.trials, so = pl.naive_search_only;
+    html += `<div>Planted segment recovered<div class="sub">${esc(pl.name.replace(/^planted: /,""))}</div></div>`
+      + cell(`${pl.naive.correct}/${n}`, so ? `best-in-sample pick · search-only ${so.correct}/${n}` : "best-in-sample pick", pl.naive.correct<n/2?"bad":"good")
+      + cell(`${pl.segvet.correct}/${n}`, pl.segvet.correct ? "planted segment recovered" : `planted segment not isolated; shipped ${pl.segvet.shipped} other policies` + (pl.segvet_shipped_held_out_gain ? `, all with held-out gain ≥ ${pp(pl.segvet_shipped_held_out_gain.min)}` : ""), pl.segvet.correct>=n/2?"good":"bad"); });
+  if (eb) { const s = eb.summary;
+    html += `<div>Silent breaks caught<div class="sub">${s.harmful} harmful trap changes</div></div>`
+      + cell(`0 / ${s.harmful}`, "accepted without warning", "bad") + cell(`${s.caught} / ${s.harmful}`, `before writing`, s.caught===s.harmful?"good":"");
+    html += `<div>Wrong flag served<div class="sub">sum over the ${s.harmful} traps, Flagsmith engine; a user can count in several</div></div>`
+      + cell(fmt(s.users_at_risk), "would happen silently", "bad") + (() => { const warned = eb.cases.filter(c => c.truth==="harmful" && c.segvet && c.segvet.caught && c.segvet.severity!=="block"); const wu = warned.reduce((a,c)=>a+(c.users_affected||0),0);
+        return cell(fmt(wu) + " warned", `${s.blocked} traps blocked; ${warned.map(c=>c.id).join(", ")} only warned (${fmt(wu)} users if ignored)`, wu ? "" : "good"); })();
+    html += `<div>Safe changes wrongly blocked<div class="sub">${s.safe} safe control changes</div></div>`
+      + cell("–", "no checks") + cell(`${s.false_alarms} / ${s.safe}`, "false alarms", s.false_alarms?"bad":"good");
+  }
+  if (f1.length) { const ok = f1.filter(r => r.match).length;
+    html += `<div>"Excluded identities": why?<div class="sub">live runs on this instance</div></div>`
+      + cell("a number", "no cause, after the fact") + cell(`${ok} / ${f1.length}`, "predicted exactly, cause named", ok===f1.length?"good":"bad"); }
+  if (ga) { const fc = ga.rows.filter(r => r.verdict!=="BASELINE").sort((a,b)=>(b.train_gain??-1)-(a.train_gain??-1))[0];
+    if (fc) html += `<div>Best-looking segment on real data<div class="sub">${esc(fc.candidate)}</div></div>`
+      + cell(pp(fc.train_gain), "in-sample: looks like a win", "bad") + cell(pp(fc.gain), "held-out: " + (fc.verdict||"").toLowerCase().replace(/_/g," "), fc.gain<0?"bad":""); }
+  html += `</div>`;
+  $("#vs").innerHTML = html;
+  $("#vsNote").innerHTML = (ea||eb) ? `Evals: ${ea ? "Gate A "+ago(ea.generated_at) : ""}${ea&&eb?" · ":""}${eb ? "Gate B "+ago(eb.generated_at) : ""}. Reproduce: <code>uv run segvet eval</code>`
+    : `Eval rows appear after <code>uv run segvet eval</code>.`;
+}
+
+function f1chart(){
+  const rows = S.f1_live;
+  if (!rows.length) { $("#f1").innerHTML = `<div class="empty">Run <code>uv run python scripts/findings/live_f1_excluded.py</code></div>`; $("#f1Note").textContent=""; return; }
+  const W = 460, H = 170, padL = 34, padB = 22, max = Math.max(...rows.flatMap(r => [r.predicted||0, r.observed||0])) * 1.15;
+  const gw = (W - padL) / rows.length, bw = Math.min(34, gw/3.2), y = v => (H - padB) - (v/max)*(H - padB - 10);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Predicted vs observed excluded identities">`;
+  [0, max/2/1.15, max/1.15].forEach(v => { s += `<line x1="${padL}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${padL-6}" y="${y(v)+4}" text-anchor="end">${Math.round(v)}</text>`; });
+  rows.forEach((r,i) => { const cx = padL + gw*i + gw/2;
+    [[r.predicted,"var(--s1)",-bw-1,"predicted"],[r.observed,"var(--s2)",1,"Flagsmith observed"]].forEach(([v,c,dx,l]) => {
+      if (v==null) return; const top=y(v), h=(H-padB)-top;
+      s += `<path d="M${cx+dx},${H-padB} v${-(h-4)} q0,-4 4,-4 h${bw-8} q4,0 4,4 v${h-4} z" fill="${c}"><title>run ${i+1}: ${l} ${v}</title></path>`;
+      s += `<text class="lbl" x="${cx+dx+bw/2}" y="${top-4}" text-anchor="middle">${v}</text>`; });
+    s += `<text x="${cx}" y="${H-6}" text-anchor="middle">run ${i+1} ${r.match?"✓":"✕"}</text>`; });
+  $("#f1").innerHTML = s + "</svg>";
+  const f12 = rows.filter(r => r.f12_predicted != null);
+  $("#f1Note").innerHTML = `F1: a segment override with the <b>same</b> variant weights still moves these users out of the running test. Last run ${ago(rows[rows.length-1].at)}.`
+    + (f12.length ? `<div style="margin-top:8px">F12, users re-bucketed just by <b>creating</b> an experiment: ` + f12.map(r => `<span class="badge ${r.f12_predicted===r.f12_observed?"b-good":"b-bad"}">${fmt(r.f12_predicted)} predicted = ${fmt(r.f12_observed)} live</span>`).join(" ") + `</div>` : "");
+}
+
+function gateAchart(){
+  const keys = Object.keys(S.gate_a).sort((a,b)=>(a==="global"?-1:b==="global"?1:0));
+  if (!keys.includes(ctx)) ctx = keys[0];
+  $("#ctxTabs").innerHTML = keys.filter(k => ["global","womens_campaign"].includes(k) || keys.length<4).map(k => `<button class="${k===ctx?"on":""}" data-k="${k}">${k}</button>`).join("");
+  $("#ctxTabs").querySelectorAll("button").forEach(b => b.onclick = () => { ctx = b.dataset.k; gateAchart(); });
+  const ga = S.gate_a[ctx]; if (!ga) { $("#gateA").innerHTML = `<div class="empty">Run <code>uv run segvet run --source flagsmith --context global</code></div>`; return; }
+  const rows = ga.rows.filter(r => r.verdict !== "BASELINE");
+  const vals = rows.flatMap(r => [r.train_gain, r.gain, ...(r.ci||[])]).filter(v => v!=null && isFinite(v));
+  const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals), span = (hi-lo)||0.01;
+  const W = 820, labW = 340, rowH = 30, H = rows.length*rowH + 28, x = v => labW + 10 + (v - lo + span*0.05)/(span*1.1)*(W - labW - 120);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Gate A in-sample vs held-out gains">`;
+  const ticks = [lo, 0, hi].filter((v,i,a)=>a.indexOf(v)===i);
+  ticks.forEach(v => s += `<line x1="${x(v)}" x2="${x(v)}" y1="4" y2="${H-20}" stroke="${v===0?"var(--ink3)":"var(--line)"}" ${v===0?"":'stroke-dasharray="3 3"'}/><text x="${x(v)}" y="${H-6}" text-anchor="middle">${pp(v)}</text>`);
+  rows.forEach((r,i) => { const cy = 16 + i*rowH;
+    const name = r.candidate.length>50 ? r.candidate.slice(0,49)+"…" : r.candidate;
+    s += `<text class="lbl" x="0" y="${cy+4}">${esc(name)}<title>${esc(r.candidate)}: ${esc(r.reason||"")}</title></text>`;
+    if (r.ci) s += `<line x1="${x(r.ci[0])}" x2="${x(r.ci[1])}" y1="${cy}" y2="${cy}" stroke="var(--s2)" stroke-width="2" stroke-linecap="round"/>`;
+    if (r.train_gain!=null && r.gain!=null) s += `<line x1="${x(r.train_gain)}" x2="${x(r.gain)}" y1="${cy}" y2="${cy}" stroke="var(--ink3)" stroke-dasharray="2 3"/>`;
+    if (r.train_gain!=null) s += `<circle cx="${x(r.train_gain)}" cy="${cy}" r="5" fill="var(--card)" stroke="var(--s1)" stroke-width="2"><title>in-sample ${pp(r.train_gain)}</title></circle>`;
+    if (r.gain!=null) s += `<circle cx="${x(r.gain)}" cy="${cy}" r="5" fill="var(--s2)" stroke="var(--card)" stroke-width="2"><title>held-out ${pp(r.gain)}${r.ci?` (CI ${pp(r.ci[0])} to ${pp(r.ci[1])})`:""}</title></circle>`;
+    s += `<foreignObject x="${W-112}" y="${cy-10}" width="112" height="22"><div xmlns="http://www.w3.org/1999/xhtml">${verdictBadge(r.verdict)}</div></foreignObject>`;
+  });
+  $("#gateA").innerHTML = s + "</svg>";
+  $("#gateANote").innerHTML = `${fmt(ga.n_train)} train / ${fmt(ga.n_test)} held out · gain vs “${esc(ga.best_baseline)}” · <b>${esc((ga.recommendation&&ga.recommendation.text)||ga.recommendation||"")}</b>`;
+}
+
+function flagsmithNow(){
+  const fs = S.flagsmith, b = S.before;
+  const el = $("#fs"); el.querySelector(".dot").className = "dot " + (fs.up ? "on" : "off");
+  el.lastChild.textContent = fs.up ? ` Flagsmith ${fs.version} · ${fs.url}` : " Flagsmith unreachable";
+  if (!fs.up) { $("#fsTiles").innerHTML = `<div class="empty">Start it: <code>scripts/infra/up.sh</code></div>`; $("#fsRates").innerHTML=""; return; }
+  const d = fs.doc || {};
+  const t = (v,l,was) => `<div class="tile"><div class="v">${fmt(v)}</div><div class="l">${l}${was!=null && was!==v ? ` <span class="badge b-warn">was ${fmt(was)}</span>`:""}</div></div>`;
+  $("#fsTiles").innerHTML = t((d.features||[]).length, "features", b && b.features.length) + t(d.segments, "segments", b && b.segments) + t(d.overrides, "segment overrides", b && b.overrides);
+  const vis = (fs.results||[]).find(m => m.name==="visit");
+  if (!vis) { $("#fsRates").innerHTML = ""; return; }
+  const arms = ["control","womens","mens"].filter(a => vis.rates[a]!=null), mx = Math.max(...arms.map(a=>vis.rates[a]));
+  $("#fsRates").innerHTML = `<div class="small muted" style="margin-bottom:6px">Flagsmith's own experiment results · visit rate (${esc(fs.experiment && fs.experiment.name)}, ${esc(fs.experiment && fs.experiment.status)})</div>` +
+    arms.map(a => { const inf = (vis.inference||{})[a];
+      return `<div style="display:grid;grid-template-columns:62px 1fr 92px;gap:8px;align-items:center;margin:4px 0" title="${a}: ${pct(vis.rates[a],2)}">
+        <span class="small">${a}</span><div style="height:12px;background:var(--bg);border-radius:4px"><div style="height:12px;width:${100*vis.rates[a]/mx}%;background:var(--s1);border-radius:4px"></div></div>
+        <span class="small" style="font-variant-numeric:tabular-nums">${pct(vis.rates[a],1)}${inf ? ` <span class="muted">+${Math.round(inf.lift*100)}%</span>`:""}</span></div>`; }).join("") +
+    `<div class="small muted" style="margin-top:6px">Flagsmith says <b>who wins overall</b>. Segment Vet asks <b>who should get what</b>, and whether that's real.</div>`;
+}
+
+function gbEval(){
+  const eb = S.evals.gate_b;
+  if (!eb) { $("#gbEval").innerHTML = `<div class="empty">Run <code>uv run segvet eval</code> to fill this.</div>`; return; }
+  $("#gbEval").innerHTML = `<table><tr><th>Change someone makes</th><th>Truth</th><th class="n">Users hit</th><th>Flagsmith</th><th>Segment Vet</th></tr>` +
+    eb.cases.map(c => `<tr><td><b>${esc(c.id)}</b> <span class="muted">${esc(c.change)}</span></td>
+      <td>${c.truth==="harmful" ? '<span class="badge b-bad">harmful</span>' : '<span class="badge b-idle">safe</span>'}</td>
+      <td class="n">${fmt(c.users_affected)}</td>
+      <td>${c.flagsmith_alone && c.flagsmith_alone.warned ? '<span class="badge b-warn">warns</span>' : '<span class="badge b-idle">accepts silently</span>'}</td>
+      <td title="${esc(c.segvet && c.segvet.message)}">${c.segvet && c.segvet.caught ? `<span class="badge ${c.truth==="harmful"?"b-good":"b-bad"}">${c.truth==="harmful"?"✓ caught":"✕ false alarm"} ${esc(c.segvet.code||"")}</span>` : (c.truth==="harmful" ? '<span class="badge b-bad">✕ missed</span>' : '<span class="badge b-good">✓ allowed</span>')}</td></tr>`).join("") + `</table>`;
+}
+
+function feed(){
+  const acts = S.activity.slice().reverse(), sig = JSON.stringify(acts[0]||{});
+  const run = S.running.map(r => `<div class="flash"><span class="badge b-warn">running</span><span class="cmd">segvet ${esc(r.argv.join(" "))}</span><span class="muted small">${ago(r.at)}</span></div>`).join("");
+  $("#feed").innerHTML = run + (acts.length ? acts.map((a,i) => `<div class="${i===0 && sig!==lastActivity && lastActivity ? "flash":""}">
+     <span class="badge ${a.rc===0?"b-good":(a.rc<=2?"b-warn":"b-bad")}" title="exit ${a.rc}">${a.rc===0?"ok":(a.rc===1?"refused":(a.rc===2?"blocked":"rc "+a.rc))}</span>
+     <span class="cmd" title="${esc(a.argv.join(" "))}">segvet ${esc(a.argv.join(" "))}</span><span class="muted small">${a.seconds}s · ${ago(a.at)}</span></div>`).join("")
+     : (run ? "" : `<div class="empty">Run any <code>uv run segvet …</code> command; it shows up here.</div>`));
+  lastActivity = sig;
+  const pr = $("#runningPill"); pr.hidden = !S.running.length; if (S.running.length) pr.lastChild.textContent = " running: segvet " + S.running[S.running.length-1].command;
+  const T = S.tests, d = S.deploy;
+  $("#health").innerHTML = `<div class="tile"><div class="v">${T ? fmt(T.passed||0) : "–"}${T && T.failed ? ` <span class="badge b-bad">${T.failed} failed</span>`:""}</div><div class="l">tests passing ${T ? ago(T.at) : "(segvet dashboard --tests)"}</div></div>`
+    + `<div class="tile"><div class="v">${d.verify ? `${fmt(d.verify.offline.agree)}` : "–"}</div><div class="l">users engine-verified after apply</div></div>`;
+}
+
+async function tick(){
+  try {
+    const r = await fetch("/api/state", {cache:"no-store"}); S = await r.json();
+    [pipeline, versus, f1chart, gateAchart, flagsmithNow, gbEval, feed].forEach(f => { try { f(); } catch (e) { console.error(f.name, e); } });
+    $("#updated").textContent = "live · updated " + new Date().toLocaleTimeString();
+  } catch (e) { $("#updated").textContent = "dashboard server not reachable"; }
+}
+tick(); setInterval(tick, S && S.running && S.running.length ? 700 : 1500);
+</script>
+</body>
+</html>
