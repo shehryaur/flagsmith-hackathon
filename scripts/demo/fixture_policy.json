@@ -1,0 +1,2 @@
+{"name": "fixture: womens == true -> womens, else control", "source": "human", "default": "control",
+ "rules": [{"name": "womens == true", "any_of": [[{"property": "womens", "operator": "EQUAL", "value": "true"}]], "variant": "womens"}]}
