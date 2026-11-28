@@ -50,17 +50,48 @@ def test_split__matches_prereg(units, tmp_path):
     assert sorted(u["identifier"] for u in test) == pr.test_ids
 
 
+def test_wilson__known_values():
+    assert evals.wilson(0, 100) == [0.0, 0.037]
+    lo, hi = evals.wilson(50, 100)
+    assert lo < 0.5 < hi and abs((0.5 - lo) - (hi - 0.5)) < 1e-3
+    assert evals.wilson(0, 0) is None
+
+
 def test_gate_a_eval__schema_and_null_has_no_correct(units, tmp_path):
     res = evals.run_gate_a_eval(trials=1, seed=3, n_boot=200, units=units[:12000])
     json.dumps(res)
     assert res["kind"] == "gate_a_eval" and res["trials"] == 1 and isinstance(res["method"], str)
+    assert res["trials_are_independent_datasets"] is False and res["cost_per_send"] == 0.0
+    assert res["labels"]["naive"] == "no holdout (in-sample pick)"
+    assert "Flagsmith alone" not in res["method"]
     null = res["scenarios"][0]
-    assert null["truth"] == "no real effect" and null["segvet"]["correct"] == 0 and null["naive"]["correct"] == 0
+    assert null["truth"].startswith("no real effect") and null["segvet"]["correct"] == 0 and null["naive"]["correct"] == 0
     for s in res["scenarios"]:
-        for k in ("naive", "segvet"):
-            assert set(s[k]) >= {"shipped", "correct", "rate"} and 0 <= s[k]["rate"] <= 1
+        for k in evals.METHODS:
+            b = s[k]
+            assert set(b) >= {"label", "shipped", "correct", "rate", "rate_ci95", "shipped_positive_held_out"}
+            assert 0 <= b["rate"] <= 1 and b["rate_ci95"][0] <= b["rate"] <= b["rate_ci95"][1]
+            holdout = not k.startswith("naive")
+            assert (b["shipped_positive_held_out"] is not None) == holdout
+            if holdout:
+                assert b["shipped_positive_held_out"] <= b["shipped"]
+        # the t-test only ever ships what the simple holdout would also ship (same pick, p < .05 => gain > 0)
+        assert s["holdout_ttest"]["shipped"] <= s["simple_holdout"]["shipped"]
         assert s["examples"]
-    assert [s["truth"].startswith("real effect planted") for s in res["scenarios"][1:]] == [True] * len(evals.PLANTED)
+    planted = res["scenarios"][1:]
+    assert [s["truth"].startswith("real effect planted") for s in planted] == [True] * len(evals.PLANTED)
+    assert sorted(s["planted"]["delta"] for s in planted if s["planted"]["segment"] == "womens == true") == [0.01, 0.02, 0.05]
+    assert all(isinstance(s["planted"]["expected_true_gain_of_correct_policy"], float) for s in planted)
+
+
+def test_holdout_picks__share_split_and_pick(units):
+    from segvet.prereg import CONTEXTS
+
+    p = evals.holdout_picks(units[:12000], CONTEXTS["global"], 5, 200)
+    sh, tt = p["simple_holdout"], p["holdout_ttest"]
+    assert sh["policy"]["name"] == tt["policy"]["name"] and not evals._is_fine_cell(sh["policy"])
+    assert sh["shipped"] == (sh["held_out_gain_vs_train_baseline"] > 0)
+    assert tt["shipped"] == (tt["p_one_sided"] < 0.05)
 
 
 def test_real_data_result__reads_report_shape(tmp_path):
@@ -88,12 +119,21 @@ def test_gate_b_eval__small_population(units):
     # every harmful case really hurts someone in this population
     assert all(c["users_affected"] > 0 for c in harm), [c["id"] for c in harm if not c["users_affected"]]
     for c in res["cases"]:
-        assert c["flagsmith_alone"]["accepted"] is True and c["flagsmith_alone"]["basis"]
-        assert set(c["segvet"]) >= {"caught", "severity", "code", "message"}
+        fa = c["flagsmith_alone"]
+        assert fa["basis"] and fa["observed_live"] == (c["id"] in {"F1", "F12", "F7"})
+        assert fa["accepted"] is (True if fa["observed_live"] else None)
+        assert set(c["segvet"]) >= {"caught", "severity", "code", "message", "any_warning"}
     s = res["summary"]
+    assert res["suite"] == "known-trap regression suite" and "cannot measure detection of unknown" in res["method"]
     assert s["harmful"] == len(harm) and s["safe"] == len(safe)
     assert s["caught"] == sum(c["segvet"]["caught"] for c in harm)
-    assert s["users_protected"] == sum(c["users_affected"] for c in harm if c["segvet"]["caught"])
+    assert s["safe_with_any_warning"] == sum(c["segvet"]["any_warning"] for c in safe) >= s["false_alarms"]
+    # distinct users: at least the largest case, at most the population, at most the per-case sum
+    per = [c["users_affected"] for c in harm]
+    assert max(per) <= s["distinct_users_at_risk"] <= min(res["population"], sum(per))
+    assert s["distinct_users_hit_by_blocked_traps"] <= s["distinct_users_hit_by_caught_traps"] <= s["distinct_users_at_risk"]
+    assert sorted(s["flagsmith_alone_observed_live"]) == ["F1", "F12", "F7"]
+    assert "synthetic" in cases["F3"]["change"] and "synthetic" in cases["F6"]["change"]
     assert {"F1", "F12", "F7", "F3", "F4", "F5", "F6", "F2", "IN_WHITESPACE", "BOOL_EQUAL"} <= set(cases)
 
 
