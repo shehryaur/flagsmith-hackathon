@@ -64,7 +64,7 @@ Also linted (engine-verified): `IN` on float traits never matches; `IN "US, CA"`
 
 - **Data source:** exposures, metrics and assignment probabilities come from Flagsmith's experiment and its events table.
 - **Semantics:** every match runs `flag_engine` through the official SDK mappers. Every compiled policy is **engine-certified**: it assigns the intended variant to 64,000/64,000 records.
-- **Safety:** F1–F12 are Flagsmith behaviours; Gate B catches them before writing (eval: 10/10 trap changes caught, 8 blocked, 2 warned).
+- **Safety:** F1–F12 are Flagsmith behaviours; Gate B catches them before writing. Its eval is a **known-trap regression suite**: the traps were written by the same team that wrote the checks, after finding these bugs, so it cannot measure detection of unknown problems. Result: 10/10 known traps caught (8 blocked, 2 only warned), 0/7 safe changes blocked.
 - **Deploy loop:** compile → `flagsmith` CLI writes → re-pull the environment document → re-audit → live `flagsmith evaluate` parity → rollback.
 
 ## 5. Where AI is and isn't
@@ -102,24 +102,39 @@ uv run pytest                                         # 124 tests
 ```bash
 uv run segvet dashboard --open          # http://127.0.0.1:8765, polls every 1.5 s
 DEMO_PAUSE=2 scripts/demo/full_demo.sh  # in another terminal: watch each step light up
-uv run segvet eval                      # before/after evals (~3.5 min) -> run/evals/*.json
+uv run segvet eval                      # evals, 100 seeds per scenario (~16 min) -> run/evals/*.json
 uv run segvet dashboard --tests         # record the test count on the page
 ```
 
 Every `segvet` command (except `dashboard` itself) appends to `run/activity.jsonl`. The page reads that log, the files under `run/` and the **live** Flagsmith API (environment document, experiment exposures and results). Every result number comes from those; only labels are static.
 
-Eval notes: the "fake segments" worlds shuffle arm labels, so no policy has a real effect (send cost 0 in the global context). "Correct" for a planted effect means ≥80% of the planted segment and ≤20% of everyone else get the planted arm. "Users hit" is summed per trap; one user can count in several traps. Flagsmith-alone behaviour for F1/F12/F7 was observed live; for the static traps it is from the API serializers + engine code.
+**Gate A eval: segment search without vs. with Segment Vet** (`uv run segvet eval`, real Hillstrom rows, 100 seeds per row, 95% Wilson intervals). Planted rows count *recovered planted segment*; "true gain" is what the correct policy is worth.
 
-**Evals: Flagsmith alone vs. + Segment Vet** (`uv run segvet eval`, real Hillstrom rows, 20 trials per scenario):
+| Scenario | No holdout (in-sample pick) | Simple holdout | Holdout + one t-test | Segment Vet |
+|---|---|---|---|---|
+| Fake segments shipped (arms shuffled, nothing is real; lower is better) | 100/100 (96–100%) | 48/100 (38–58%) | 6/100 (3–12%) | **0/100 (0–4%)** |
+| Planted *womens buyers → womens* +0.01 (true gain +0.0003) | 100/100 (96–100%)¹ | 41/100 (32–51%) | 6/100 (3–12%) | 19/100 (13–28%) |
+| Planted *womens buyers → womens* +0.02 (true gain +0.0058) | 100/100 (96–100%)¹ | 86/100 (78–91%) | 72/100 (63–80%) | 79/100 (70–86%) |
+| Planted *womens buyers → womens* +0.05 (true gain +0.0223) | 100/100 (96–100%)¹ | 90/100 (83–94%) | 90/100 (83–94%) | 100/100 (96–100%) |
+| Planted *channel == Web → womens* +0.05 (true gain +0.0089) | 0/100 (0–4%) | 2/100 (1–7%) | 2/100 (1–7%) | 0/100 (0–4%)² |
 
-| | Flagsmith alone (ship the best in-sample result) | + Segment Vet |
+¹ Search candidates only. With the overfit fine-cell tree in the candidate pool, no holdout ships the tree and recovers 0/100 in every planted row. The 100/100 comes from search policies of the form "mens == false → womens; …". In the sampled trials they serve womens to 82–87% of womens buyers and 1–2% of everyone else, because the two traits overlap. They clear the 80% bar by a small margin without naming the planted segment, and at +0.01 the same policy wins every trial. Read this column as a property of the scoring rule more than evidence that no holdout finds effects.
+² Segment Vet shipped 85/100 *other* policies here, all with positive held-out gain, because the existing women's-buyer effect is larger than the planted one. Simple holdout shipped 100/100 and the t-test 89/100, all with positive held-out gain.
+
+What this shows: almost all of the false-positive protection comes from adding a holdout plus *some* significance test. Simple holdout ships 48% fake wins; one uncorrected test cuts that to 6%; Segment Vet's extra machinery (Holm over all candidates, beating every baseline) takes it to 0/100 (upper bound 4%). That machinery costs power on small effects: at +0.01, simple holdout recovers the segment more often (41 vs 19). At +0.02 the difference between them is within the intervals (86 vs 79).
+
+**Gate B: known-trap regression suite.** The traps were written by the same team that wrote the checks, after finding these bugs, so the suite cannot measure detection of unknown problems.
+
+| | Flagsmith alone | + Segment Vet |
 |---|---|---|
-| Fake segments shipped (arms shuffled, nothing is real) | 20/20 | **0/20** |
-| Planted effect *womens buyers → womens* found | 0/20 (picks the overfit tree; search-only 20/20) | **20/20** |
-| Planted effect *channel == Web → womens* recovered | 0/20 | **0/20**: an honest miss. It shipped 18 *other* policies, all with positive held-out gain (min +0.0094), because the existing women's-buyer effect is larger than the planted one |
-| Harmful trap changes caught before save (F1, F12, F7, F3–F6, F2, `IN "a, b"`, bool `EQUAL "FALSE"`) | 0/10, no warning (API accepts them: serializers only check depth/count/limits) | **10/10** (8 blocked; F6 and F2 only warned: 14,709 users if the warning is ignored) |
-| Safe changes wrongly blocked | – | **0/7** |
+| Harmful trap changes caught before save (F1, F12, F7, F3–F6, F2, `IN "a, b"`, bool `EQUAL "FALSE"`) | No warning in the 3 cases observed live (F1, F12, F7). The other 7 are inferred from the API serializer + engine code; the dashboard UI was not checked. | **10/10** (8 blocked; F6 and F2 only warned: 14,672 distinct users if the warning is ignored) |
+| Distinct users served a wrong flag across the 10 traps | 64,000 of 64,000 (`EQUAL "FALSE"` alone hits everyone) | all 64,000 are in a blocked trap |
+| Safe changes | – | 0/7 blocked; 7/7 got a warning (the neutral FLIP diff Gate B shows for every change) |
 | "Excluded identities" predicted, live | – | **5/5 exact** (577, 553, 563, 567, 551); F12 re-bucketing at create **8/8 exact** |
+
+Easy mode, stated plainly: the planted *womens buyers* segment is exactly one of the two hand-written candidates ("womens buyers → womens, else mens"), so those rows test *recognising* a true segment that is already on the list, not *discovering* it. The Web row, where the planted segment is not a hand-written candidate, is the discovery test, and every workflow fails it (≤2/100).
+
+Eval notes: the 100 seeds per row re-permute, re-plant and re-split the same 64,000 rows. They are not independent datasets, so the intervals cover seed-to-seed variation on this one dataset only. "No holdout" is a worst-case analyst who searches segments and ships the best in-sample gain over the best single-arm baseline if it is above 0. Flagsmith itself does not search segments. The three holdout workflows share one 50/50 split and one candidate set generated on train; the two simple baselines leave out the overfit fine-cell tree. The t-test is one-sided, with p < 0.05 vs the baseline chosen on train. It uses a z statistic with the paired-bootstrap SE, equivalent to a t-test at n ≈ 32,000, with no multiplicity correction and no minimum effect. "Correct" means ≥80% of the planted segment and ≤20% of everyone else get the planted arm, a difference of ≥0.60 (implied by the first two). The shuffled-arm claim "nothing is real" holds because send cost is 0 in the global context. Gate B per-trap user counts are on the dashboard and in `run/evals/eval_gate_b.json`; `account_no` and `app_version` are synthetic traits derived from Hillstrom columns.
 
 ## 7. Statistics, honestly
 

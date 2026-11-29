@@ -204,7 +204,7 @@ function versus(){
                   : `<div>Planted segment recovered<div class="sub">${esc(sc.name.replace(/^planted: /,""))} · true gain ${pp(pl.expected_true_gain_of_correct_policy)}</div></div>`;
       M.forEach(k => { const m = sc[k], v = nul ? m.shipped : m.correct;
         let sub = ci(m.rate_ci95);
-        if (!nul) sub += `<br>shipped ${m.shipped}` + (m.shipped_positive_held_out!=null ? `, ${m.shipped_positive_held_out} with held-out gain &gt; 0` : "");
+        if (!nul) sub += `<br>shipped ${m.shipped}` + (m.shipped_positive_held_out!=null ? ` (${m.shipped_positive_held_out} with held-out gain &gt; 0)` : "");
         if (k==="naive_search_only") sub += `<br>incl. overfit tree: ${nul ? sc.naive.shipped : sc.naive.correct}/${n}`;
         html += cell(`${v}/${n}`, sub, nul ? (m.rate>0.05?"bad":"good") : ""); }); });
     html += `</div>`; }
@@ -212,7 +212,7 @@ function versus(){
   if (eb) { const s = eb.summary, live = s.flagsmith_alone_observed_live || [], unobs = s.flagsmith_alone_not_observed || [];
     html += `<div class="sec">Gate B known-trap regression suite: traps written by the same team that wrote the checks, after finding these bugs; it cannot measure detection of unknown problems.</div>`;
     html += `<div>Trap changes caught<div class="sub">${s.harmful} harmful trap changes</div></div>`
-      + cell(`0 / ${live.length}`, `warned, observed live (${live.join(", ")}); ${unobs.length} others inferred from API serializer + engine code, not observed`, "bad") + cell(`${s.caught} / ${s.harmful}`, `before writing (${s.blocked} blocked)`, s.caught===s.harmful?"good":"");
+      + cell(`0 / ${live.length} warned`, `observed live (${live.join(", ")}); ${unobs.length} others inferred from API serializer + engine code, not observed`, "bad") + cell(`${s.caught} / ${s.harmful}`, `before writing (${s.blocked} blocked)`, s.caught===s.harmful?"good":"");
     html += `<div>Users served a wrong flag<div class="sub">distinct users over the ${s.harmful} traps (Flagsmith engine, ${fmt(eb.population)} customers)</div></div>`
       + cell(fmt(s.distinct_users_at_risk), "distinct users across traps", "bad") + (() => { const warned = eb.cases.filter(c => c.truth==="harmful" && c.segvet && c.segvet.caught && !c.segvet.blocked);
         return cell(fmt(s.distinct_users_hit_by_blocked_traps) + " in blocked traps", `${warned.map(c=>c.id).join(", ")} only warned (${fmt(s.distinct_users_hit_by_warn_only_traps)} distinct users if ignored)`); })();
