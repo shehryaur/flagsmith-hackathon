@@ -1,63 +1,31 @@
-# Demo video script (about 2 minutes)
+# Demo script (about 1.5 minutes)
 
-## Before recording (not on camera)
+Before recording: dashboard full screen, click the round arrow, terminal open in the project folder.
 
-1. Dashboard open and full screen: http://127.0.0.1:8765. If it is not running: `uv run condition dashboard --open`.
-2. Click the round arrow (top right) so the log is empty.
-3. A terminal ready in the project folder (`cd ~/Desktop/flagsmith-hackathon`).
-4. Do one practice run, then click the round arrow again.
+**[Log empty]**
+"This is Condition. It checks a change in Flagsmith before you save it.
 
-The numbers below are what the run prints on this data. The live-check number changes every run: read it from the screen.
+The data is real. An online store emailed 64,000 customers: some got a men's email, some a women's email, some nothing. Then they counted who visited the website."
 
-## Recording
+**[Paste and press Enter: `DEMO_PAUSE=1 scripts/demo/record.sh`]**
+"One command. Watch the log."
 
-### 0:00 Intro (dashboard on screen, log empty)
+**[Line: Rule test, 6 rules, 0 passed]**
+"It tried six ways to decide who gets which email. It made each one using half the customers, and tested it on the other half. The best one was 1.5 points better on the first half, and 0.8 points worse on the second. So none passed: send everyone the men's email."
 
-> "Flagsmith runs A/B experiments and lets teams target customer segments. Condition is a command-line tool on top of Flagsmith that checks a targeting change before it goes live: does the rule really do better on new customers, and does the change disturb an experiment that is still running."
+**[Red lines: Blocked, 23,321 users]**
+"Now someone changes who gets which email while the test is still running. Condition checks every user first: 23,321 people would get a different email halfway through, and Flagsmith would throw them out of the test. So it's blocked."
 
-> "The data is a public experiment from 2008: an online retailer randomly sent 64,000 real customers a men's email, a women's email, or no email, and recorded who visited the website within two weeks. It's loaded into my own self-hosted Flagsmith."
+**[Green lines]**
+"The safe change is approved, saved, checked for every user, and undone."
 
-### 0:25 Start it (paste in the terminal, press Enter)
+**[Point at the right side while the last step runs]**
+"Can you trust it? We ran it 100 times on data with nothing real in it. Picking the best-looking option was wrong 100 times. A basic stats check, 6 times. Condition, zero.
+With a real 2-point improvement, it found it 79 times; the basic check, 72. With a tiny 1-point improvement it finds fewer: 19 against 41.
+And ten common setup mistakes that Flagsmith accepts: Condition catches all ten."
 
-```bash
-DEMO_PAUSE=1 scripts/demo/record.sh
-```
+**[Last line: Live check]**
+"Last, a live test. Condition predicted how many people Flagsmith would throw out of a test: [read the number]. Flagsmith counted the same."
 
-> "One command runs the whole process. Each step writes one line to this log."
-
-### 0:30 "Rule test: 6 rules, 0 passed. Best rule: +1.5 pts → −0.8 pts on new customers."
-
-> "It built six rules on half of the customers and scored them on the other half. None passed: the best one looked 1.5 points better, but on new customers it was 0.8 points worse. So: the men's email to everyone."
-
-### 0:50 Red lines: "Blocked: 23,321 users would switch email mid-experiment"
-
-> "Next, someone tries a rule inside the running experiment. Before saving anything, Condition runs Flagsmith's own engine on all 64,000 users: 23,321 would switch to a different email mid-experiment. Blocked, and approval and writing are both refused."
-
-### 1:05 Green lines: passed, approved, written, checked, undone
-
-> "The safe plan goes on a new flag. It's approved, written to Flagsmith, every user checked, and undone."
-
-### 1:15 While the last step runs: point at the right side
-
-> "On the right: without and with Condition, 100 test runs each. A rule with no real effect: picking the best-looking one ships it 100 times, a holdout with one significance test 6 times, Condition zero. A real 2-point effect: 72 against 79. A tiny 1-point effect: here Condition is weaker, 19 against 41. And ten known rule mistakes Flagsmith accepts without a warning: Condition catches all ten."
-
-### 1:50 Last line: "Live check: predicted N dropped users. Flagsmith counted N."
-
-> "And the live check: before saving a change, Condition predicted how many users Flagsmith would drop from a running experiment. Flagsmith counted the same number."
-
-### 2:00 Close
-
-> "No AI makes these decisions: it's Flagsmith's own engine and standard statistics, and a person approves every change."
-
-## If something goes wrong
-
-- Round arrow does nothing: a step is still running; wait for it, or wait 5 minutes after an interrupted run.
-- "Flagsmith off" at the top: run `scripts/infra/up.sh`, then click the round arrow.
-- Talking slower than the log: use `DEMO_PAUSE=3` instead of `DEMO_PAUSE=1`.
-
-## Don't say
-
-- "Nobody checks this" or "teams guess". Say exactly what Condition adds.
-- That it works for every product (tested on one dataset).
-- That the AI skill was tested end to end (it wasn't).
-- That it catches unknown problems (the ten rule mistakes are known ones).
+**[Close]**
+"No AI decides anything here. It's Flagsmith's own logic and basic statistics, and a person approves every change."
