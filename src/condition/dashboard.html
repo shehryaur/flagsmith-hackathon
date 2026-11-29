@@ -28,13 +28,20 @@ h1 small{font-size:15px;font-weight:400;color:var(--ink2);margin-left:10px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
 h2{font-size:17px;margin:0 0 12px}
 .log{background:var(--logbg);border:1px solid var(--line);border-radius:10px;padding:6px 12px;height:calc(100vh - 170px);min-height:380px;overflow:auto}
-.ln{display:grid;grid-template-columns:44px 18px 1fr;gap:8px;padding:9px 0;border-top:1px solid var(--line)}
+.ln{display:grid;grid-template-columns:44px 22px 1fr;gap:8px;padding:11px 0;border-top:1px solid var(--line);font-size:17px;align-items:baseline}
+.ln .num{font-size:24px;font-weight:750;font-variant-numeric:tabular-nums}
 .ln:first-child{border-top:0}
 .ln .t{color:var(--ink3);font:12px ui-monospace,Menlo,monospace;padding-top:2px}
 .ln .i{font-weight:700}.ok{color:var(--good)}.no{color:var(--bad)}.run{color:var(--accent)}
 .ln.new{animation:fade .8s ease-out}@keyframes fade{from{background:color-mix(in srgb,var(--accent) 18%,transparent)}to{background:transparent}}
 .spinner{display:inline-block;width:11px;height:11px;border:2px solid var(--accent);border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;margin-top:4px}
 .empty{color:var(--ink3);padding:14px 0}
+.fh,.fr{display:grid;grid-template-columns:1.2fr 1.3fr .8fr;gap:10px;align-items:center}
+.fh{font-size:13px;color:var(--ink2);font-weight:600;padding-bottom:6px}
+.fr{border-top:1px solid var(--line);padding:14px 0}
+.fq{font-weight:650;font-size:16px}.fq small{display:block;font-weight:400;font-size:12.5px;color:var(--ink3)}
+.fw{display:flex;gap:18px}.fw small{display:block;font-size:12px;color:var(--ink3)}
+.bn{font-size:40px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
 table{width:100%;border-collapse:collapse}
 th,td{text-align:left;vertical-align:top;padding:11px 8px;border-top:1px solid var(--line)}
 th{font-size:13px;color:var(--ink2);font-weight:600;border-top:0}
@@ -62,9 +69,9 @@ code{font:12.5px ui-monospace,Menlo,monospace;background:var(--bg);padding:1px 5
       <div class="log" id="log"></div>
     </section>
     <section class="card">
-      <h2>Without and with Condition</h2>
+      <h2>Without vs with Condition</h2>
       <div id="facts"></div>
-      <p class="note">Sources: Flagsmith's live experiment results, and <code>docs/evals</code> (100 runs per row on the same 64,000 real customers, with the answer known in advance). <a href="/details">Technical details</a></p>
+      <p class="note">Top 3 rows: 100 test runs each on the 64,000 real customers, answer known in advance. Last row: Flagsmith's missing warning seen live for 3 of the 10, the rest from its code. <a href="/details">Details</a></p>
     </section>
   </div>
 </main>
@@ -78,6 +85,7 @@ const RUNNING={run:"Testing rules…","gate-b":"Safety check…",approve:"Waitin
   eval:"Running the 100-run evaluation…",findings:"Checking known issues…",replay:"Loading data…",lint:"Checking rules…"};
 let S, seen=new Set();
 const N=x=>`<b class="n">${x}</b>`;
+const big=t=>t.replace(/([+−]?\d[\d,.]*(?:\/[\d,]+)?(?: pts)?)/g,'<span class="num">$1</span>');
 
 function log(){
   const t0=S.demo_started?new Date(S.demo_started).getTime():(S.activity[0]?new Date(S.activity[0].at).getTime():Date.now());
@@ -86,40 +94,28 @@ function log(){
     const ok=a.rc===0 || /refused|blocked|nothing to undo/i.test(a.summary)&&a.command!=="proof";
     const isNew=!seen.has(a.id+a.at); seen.add(a.id+a.at);
     const icon=a.rc===0?'<span class="i ok">✓</span>':(/blocked|refused/i.test(a.summary)?'<span class="i no">✕</span>':'<span class="i" style="color:var(--ink3)">·</span>');
-    return `<div class="ln ${isNew?"new":""}"><span class="t">${ts(a.at)}</span>${icon}<span>${esc(a.summary)}</span></div>`;});
+    return `<div class="ln ${isNew?"new":""}"><span class="t">${ts(a.at)}</span>${icon}<span>${big(esc(a.summary))}</span></div>`;});
   const run=S.running.map(r=>`<div class="ln"><span class="t">${ts(r.at)}</span><span class="spinner"></span><span style="color:var(--ink2)">${RUNNING[r.command]||"Working…"}</span></div>`);
   const el=$("#log"), atBottom=el.scrollTop+el.clientHeight>=el.scrollHeight-30;
-  el.innerHTML=(rows.length||run.length)?rows.concat(run).join(""):`<div class="empty">Waiting. Start a run in the terminal and each step appears here.</div>`;
+  el.innerHTML=(rows.length||run.length)?rows.concat(run).join(""):`<div class="empty">Waiting for a run.</div>`;
   if(atBottom) el.scrollTop=el.scrollHeight;
 }
 
 function facts(){
-  const ea=S.evals.gate_a, eb=S.evals.gate_b, fs=S.flagsmith;
-  const sc=re=>ea&&ea.scenarios.find(s=>re.test(s.name)), nul=ea&&ea.scenarios.find(s=>/no real effect/i.test(s.truth));
-  const p2=sc(/womens buyers.*\+0\.02/), p1=sc(/womens buyers.*\+0\.01/), T=ea?ea.trials:null;
-  const vis=(fs.results||[]).find(m=>m.name==="visit");
-  const rows=[];
-  if(vis) rows.push(["What the experiment shows",
-    `Flagsmith reports how many customers visited after each version: Men's email ${N(pct(vis.rates.mens))}, Women's email ${N(pct(vis.rates.womens))}, no email ${N(pct(vis.rates.control))}.`,
-    `Condition also tests whether giving different customers different emails does better, using customers that were not used to build the rule.`]);
-  if(nul) rows.push([`Rules that look better but have no real effect (${T} tests)`,
-    `Picking the best-looking rule: goes live ${N(nul.naive.shipped)} times. Holding back half the data and running one significance test: ${N(nul.holdout_ttest.shipped)} times.`,
-    `Condition: goes live ${N((nul.condition||nul.segvet).shipped)} times.`]);
-  if(p2) rows.push([`A real +2-point improvement (${T} tests)`,
-    `Holding back half the data and running one significance test finds it ${N(p2.holdout_ttest.correct)} times.`,
-    `Condition finds it ${N((p2.condition||p2.segvet).correct)} times.`]);
-  if(p1&&nul) rows.push([`A very small +1-point improvement (${T} tests): where Condition is weaker`,
-    `Holding back half the data with no significance test finds it ${N(p1.simple_holdout.correct)} times (but goes live ${N(nul.simple_holdout.shipped)} times when nothing is real).`,
-    `Condition finds it ${N((p1.condition||p1.segvet).correct)} times.`]);
-  rows.push(["Users pushed out of a running experiment by a segment change",
-    `Flagsmith saves the change and shows the number afterwards, as "excluded identities".`,
-    `Condition calculates the number before saving and blocks the change.`]);
-  if(eb){ const s=eb.summary, live=(s.flagsmith_alone_observed_live||[]).length;
-    rows.push([`${s.harmful} known rule mistakes that silently serve the wrong flag`,
-      `Flagsmith's API accepts them without a warning (checked live for ${N(live)}, the others from its source code).`,
-      `Condition catches ${N(s.caught)} of ${N(s.harmful)} before saving (${N(s.blocked)} blocked, ${N(s.caught-s.blocked)} warned), and wrongly blocks ${N(s.false_alarms)} of ${N(s.safe)} correct rules.`]);}
-  $("#facts").innerHTML=`<table><tr><th></th><th>Without Condition</th><th>With Condition</th></tr>`+
-    rows.map(r=>`<tr><td class="q">${r[0]}</td><td class="before">${r[1]}</td><td>${r[2]}</td></tr>`).join("")+`</table>`;
+  const ea=S.evals.gate_a, eb=S.evals.gate_b; if(!ea){ $("#facts").innerHTML='<div class="empty">No evaluation results.</div>'; return; }
+  const sc=re=>ea.scenarios.find(s=>re.test(s.name)), nul=ea.scenarios.find(s=>/no real effect/i.test(s.truth));
+  const C=x=>x&&(x.condition||x.segvet), p2=sc(/womens buyers.*\+0\.02/), p1=sc(/womens buyers.*\+0\.01/), T=ea.trials;
+  const R=[];
+  if(nul) R.push({q:"Rule with no real effect goes live", note:`out of ${T}`, w:[[nul.naive.shipped,"pick best-looking"],[nul.holdout_ttest.shipped,"holdout + 1 test"]], c:C(nul).shipped, good:"low"});
+  if(p2) R.push({q:"Real +2 pt effect found", note:`out of ${T}`, w:[[p2.holdout_ttest.correct,"holdout + 1 test"]], c:C(p2).correct, good:"high"});
+  if(p1) R.push({q:"Tiny +1 pt effect found", note:`out of ${T}`, w:[[p1.simple_holdout.correct,"plain holdout"]], c:C(p1).correct, good:"high"});
+  if(eb){ const s=eb.summary; R.push({q:"Known rule mistakes caught before saving", note:`out of ${s.harmful}`, w:[[0,"Flagsmith alone"]], c:s.caught, good:"high"}); }
+  const col=(v,ref,good)=>good==="low"?(v<=Math.min(...ref)?"var(--good)":"var(--bad)"):(v>=Math.max(...ref)?"var(--good)":"var(--bad)");
+  $("#facts").innerHTML=`<div class="fh"><span></span><span>Without Condition</span><span>With Condition</span></div>`+R.map(r=>{
+    const refs=r.w.map(x=>x[0]);
+    return `<div class="fr"><div class="fq">${r.q}<small>${r.note}</small></div>
+      <div class="fw">${r.w.map(([v,l])=>`<div><span class="bn" style="color:var(--ink2)">${v}</span><small>${l}</small></div>`).join("")}</div>
+      <div class="fc"><span class="bn" style="color:${col(r.c,refs,r.good)}">${r.c}</span></div></div>`;}).join("");
 }
 
 function status(){ const f=$("#fs"); f.firstChild.className="dot "+(S.flagsmith.up?"on":"off"); f.lastChild.textContent=S.flagsmith.up?"Flagsmith live":"Flagsmith off"; }

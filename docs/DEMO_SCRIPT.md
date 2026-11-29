@@ -25,25 +25,25 @@ DEMO_PAUSE=1 scripts/demo/record.sh
 
 > "One command runs the whole process. Each step writes one line to this log."
 
-### 0:30 First log line: Rule test
+### 0:30 "Rule test: 6 rules, 0 passed. Best rule: +1.5 pts → −0.8 pts on new customers."
 
-> "It built six rules on 32,000 customers and scored them on the other 32,000. None passed: the best-looking one was 1.5 points better on the customers it was built from and 0.8 points worse on the others. So it recommends the men's email to everyone."
+> "It built six rules on half of the customers and scored them on the other half. None passed: the best one looked 1.5 points better, but on new customers it was 0.8 points worse. So: the men's email to everyone."
 
-### 0:50 Red lines: Safety check blocked, approval refused
+### 0:50 Red lines: "Blocked: 23,321 users would switch email mid-experiment"
 
-> "Next, someone tries a rule inside the running experiment. Before saving anything, Condition runs Flagsmith's own engine on all 64,000 users: 23,321 would switch to a different email in the middle of the experiment. Blocked, and approval and writing are both refused."
+> "Next, someone tries a rule inside the running experiment. Before saving anything, Condition runs Flagsmith's own engine on all 64,000 users: 23,321 would switch to a different email mid-experiment. Blocked, and approval and writing are both refused."
 
-### 1:05 Green lines: Passed, approved, written, checked, undone
+### 1:05 Green lines: passed, approved, written, checked, undone
 
-> "The safe plan goes on a new flag. It's approved, written through Flagsmith's command-line tool, checked for every user against the live server, and undone."
+> "The safe plan goes on a new flag. It's approved, written to Flagsmith, every user checked, and undone."
 
-### 1:15 Waiting for the last line: talk about the fact sheet on the right
+### 1:15 While the last step runs: point at the right side
 
-> "On the right is what changes with Condition. We tested it 100 times on data where no rule can really help: picking the best-looking rule goes live every time, and a holdout with one significance test 6 times. Condition: zero. With a real 2-point improvement hidden in the data, it finds it 79 times, against 72. It's weaker on very small effects: 19 against 41. And for ten known rule mistakes that Flagsmith accepts without a warning, it catches all ten before saving."
+> "On the right: without and with Condition, 100 test runs each. A rule with no real effect: picking the best-looking one ships it 100 times, a holdout with one significance test 6 times, Condition zero. A real 2-point effect: 72 against 79. A tiny 1-point effect: here Condition is weaker, 19 against 41. And ten known rule mistakes Flagsmith accepts without a warning: Condition catches all ten."
 
-### 1:50 Last log line appears: Live check
+### 1:50 Last line: "Live check: predicted N dropped users. Flagsmith counted N."
 
-> "And the live check: before the change was saved, Condition predicted how many users Flagsmith would drop from the experiment. Flagsmith counted [read the number]. Exact match."
+> "And the live check: before saving a change, Condition predicted how many users Flagsmith would drop from a running experiment. Flagsmith counted the same number."
 
 ### 2:00 Close
 
