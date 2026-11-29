@@ -102,6 +102,10 @@ a{color:var(--blue)}
 .fact.good{border-color:var(--good);background:var(--good-bg)} .fact.good .v{color:var(--good)}
 .fact.bad{border-color:var(--bad);background:var(--bad-bg)} .fact.bad .v{color:var(--bad)}
 .fact.neutral{border-color:var(--ink3)}
+.iconbtn{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink2);cursor:pointer;padding:0}
+.iconbtn:hover{color:var(--ink);border-color:var(--ink3)}
+.iconbtn:disabled{opacity:.4;cursor:default}
+.iconbtn.spin svg{animation:spin .8s linear infinite} @keyframes spin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -111,6 +115,9 @@ a{color:var(--blue)}
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <span class="pill" id="busy" hidden><span class="dot live"></span><span></span></span>
       <span class="pill" id="fs"><span class="dot"></span><span>Flagsmith</span></span>
+      <button id="reset" class="iconbtn" title="Clear the dashboard for a new run" aria-label="Clear the dashboard for a new run">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>
+      </button>
     </div>
   </div>
   <p class="lede">Checks Flagsmith targeting changes before they go live: is the result real, and is the change safe.</p>
@@ -267,7 +274,8 @@ function facts(){
     ["Undone cleanly", ap&&ap.rolled_back_at?"yes":null, "good"],
   ];
   $("#facts").innerHTML=F.map(([k,v,c])=>`<div class="fact ${v?c:"wait"}"><div class="k">${k}</div><div class="v">${v??"waiting…"}</div></div>`).join("");
-  $("#runsub").textContent = S.demo_started ? `Started ${ago(S.demo_started)}. Fills in as each step finishes.` : "Fills in as each step finishes.";
+  $("#runsub").textContent = (!S.activity.length && !S.running.length) ? "Ready. Fills in as each step finishes."
+    : (S.demo_started ? `Started ${ago(S.demo_started)}. Fills in as each step finishes.` : "Fills in as each step finishes.");
 }
 
 async function tick(){
@@ -275,6 +283,12 @@ async function tick(){
     [steps,facts,evals,real,traps,pairs,feed].forEach(f=>{try{f()}catch(e){console.error(f.name,e)}});
   }catch(e){ $("#fs").lastChild.textContent="dashboard server not reachable"; }
 }
+$("#reset").onclick = async () => {
+  const b=$("#reset"); if (b.disabled) return;
+  b.disabled=true; b.classList.add("spin");
+  try { const r=await fetch("/api/reset",{method:"POST"}); if(!r.ok){ const j=await r.json(); b.title=j.error||"could not clear"; } }
+  finally { b.classList.remove("spin"); b.disabled=false; tick(); }
+};
 tick(); setInterval(tick,1200);
 </script>
 </body>

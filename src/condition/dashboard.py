@@ -187,12 +187,26 @@ def _live() -> dict[str, Any]:
         return v
 
 
+STALE_SECONDS = 5 * 60  # a "start" with no "end" after this long was interrupted, not running
+
+
+def _open_runs(acts: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    from datetime import datetime, timezone
+
+    open_runs: dict[str, dict[str, Any]] = {}
+    for a in acts:  # in order, so a later start with a reused id reopens it
+        if a.get("event") == "start":
+            open_runs[a.get("id")] = a
+        elif a.get("event") == "end":
+            open_runs.pop(a.get("id"), None)
+    now = datetime.now(timezone.utc)
+    return {k: v for k, v in open_runs.items()
+            if (now - datetime.fromisoformat(v["at"])).total_seconds() < STALE_SECONDS}
+
+
 def state() -> dict[str, Any]:
     acts = activity.tail(60)
-    open_runs = {a["id"]: a for a in acts if a.get("event") == "start"}
-    for a in acts:
-        if a.get("event") == "end":
-            open_runs.pop(a.get("id"), None)
+    open_runs = _open_runs(acts)
     return {
         "now": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "flagsmith": _live(),
@@ -222,6 +236,15 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def do_POST(self) -> None:  # noqa: N802
+        if self.path == "/api/reset":
+            with _live_lock:
+                _live_cache["t"] = 0.0
+            res = reset_run()
+            self._send(200 if res["ok"] else 409, json.dumps(res).encode(), "application/json")
+        else:
+            self._send(404, b"not found", "text/plain")
+
     def do_GET(self) -> None:  # noqa: N802
         if self.path.startswith("/api/state"):
             self._send(200, json.dumps(state(), default=str).encode(), "application/json")
@@ -231,6 +254,35 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, DETAILS.read_bytes(), "text/html; charset=utf-8")
         else:
             self._send(404, b"not found", "text/plain")
+
+
+RESET_PATHS = ("global", "womens_campaign", "unsafe", "demo-unsafe", "demo-segment", "plan.json",
+               "approved_plan.json", "applied.json", "verify.json", "apply_log.jsonl", "env_before.json",
+               "env_after_plan.json", "env_after_apply.json", "activity.jsonl", "demo_started.json")
+
+
+def reset_run() -> dict[str, Any]:
+    """Clear the dashboard for a fresh run: undo anything still applied, then archive (not delete) results.
+
+    The 100-trial evals and the live-proof history are kept (they are not part of a single run)."""
+    if _open_runs(activity.tail(60)):
+        return {"ok": False, "error": "a command is still running"}
+    rb = subprocess.run([sys.executable, "-m", "condition.cli", "rollback"], cwd=ROOT, capture_output=True,
+                        text=True, check=False, timeout=300)
+    arch = RUN / "archive" / time.strftime("%Y%m%d-%H%M%S")
+    moved = []
+    for name in RESET_PATHS:
+        p = RUN / name
+        if p.exists():
+            arch.mkdir(parents=True, exist_ok=True)
+            p.rename(arch / name)
+            moved.append(name)
+    from datetime import datetime, timezone
+
+    # fresh start marker: results (incl. live-proof history) from before now no longer count as "this run"
+    (RUN / "demo_started.json").write_text(json.dumps({"at": datetime.now(timezone.utc).isoformat(timespec="seconds")}))
+    return {"ok": True, "archived_to": str(arch.relative_to(ROOT)) if moved else None, "moved": moved,
+            "rollback_rc": rb.returncode}
 
 
 def record_tests() -> int:
@@ -256,9 +308,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--open", action="store_true", help="open the browser")
     ap.add_argument("--tests", action="store_true", help="run pytest, record run/tests.json, exit")
     ap.add_argument("--dump", action="store_true", help="print /api/state JSON and exit")
+    ap.add_argument("--reset", action="store_true", help="clear this run's results (undo + archive), exit")
     a = ap.parse_args(argv)
     if a.tests:
         return record_tests()
+    if a.reset:
+        res = reset_run()
+        print(json.dumps(res))
+        return 0 if res["ok"] else 1
     if a.dump:
         print(json.dumps(state(), indent=1, default=str))
         return 0

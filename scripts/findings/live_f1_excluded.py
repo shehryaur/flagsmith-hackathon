@@ -61,6 +61,10 @@ def main(argv: list[str] | None = None) -> int:
     out: dict = {"feature": FEATURE, "n": len(pop)}
     exp_id = None
     feature_id = None
+    # leftovers from an interrupted earlier run (Ctrl-C before cleanup): remove them first; failures = nothing left
+    for args in (("flag", "delete", FEATURE, "--segment", SEG, "--yes"), ("segment", "delete", SEG, "--yes"),
+                 ("feature", "delete", FEATURE, "--yes")):
+        cli_ok(*args)
     try:
         # 1. feature with KEYED options (experiments need variant keys; the CLI can't set them)
         feat = fs._req("POST", f"/api/v1/projects/{pid}/features/", headers=adm, body={
