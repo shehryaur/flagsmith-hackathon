@@ -1,0 +1,677 @@
+{
+ "kind": "gate_b_eval",
+ "generated_at": "2026-11-29T00:03:20+00:00",
+ "suite": "known-trap regression suite",
+ "method": "Known-trap regression suite: the traps were written by the same team that wrote the checks, after finding these bugs; it cannot measure detection of unknown problems. Base document: run/env_before.json (real `flagsmith environment document`: email_campaign with the running Hillstrom experiment and its experiment-1-rollout override). Targeting cases add a segment override to a pre-existing plain feature 'eval_banner' (off for everyone). Population: Hillstrom customers' real traits (64,000 units) + 2 derived traits. account_no: 7-digit zero-padded Hillstrom row number (numeric-looking string, e.g. '0000123'); app_version: '3.<recency>.0' (recency 1-12). Hillstrom has no id/version fields; these two are derived deterministically from real columns and used only by the F3/F6 cases. users_affected is computed with Flagsmith's engine (segvet.harness = SDK mappers + flag_engine). Segment Vet = gate_b.check_change + lint.lint_rules on the changed segment. caught = any block finding, or a warn finding with a trap code (FLIP excluded: it is the neutral before/after diff emitted for every change); the same rule decides false alarms on safe changes (false_alarms = blocks or trap-code warns); safe_with_any_warning also counts the neutral FLIP warn. flagsmith_alone.observed_live is true only where the save was exercised against the live Flagsmith API (F1, F12, F7); the other cases are inferred from the API serializer + engine code (dashboard UI not checked) and are not counted as measured. Users: per-case users_affected, plus the number of DISTINCT users across harmful cases (one user can be hit by several traps).",
+ "base_document": "run/env_before.json",
+ "population": 64000,
+ "cases": [
+  {
+   "id": "F1",
+   "finding": "F1",
+   "change": "Add a segment override 'womens == true' on email_campaign (running experiment) with the SAME variant weights as the experiment (mens 33.33 / womens 33.33), placed first",
+   "truth": "harmful",
+   "users_affected": 23294,
+   "population": 64000,
+   "truth_detail": {
+    "truth_rule": "intended: nobody's served email_campaign value changes; affected = served value changed (Flagsmith's engine, before vs after)",
+    "value_changed": 23294,
+    "variant_label_changed": 23294
+   },
+   "flagsmith_alone": {
+    "observed_live": true,
+    "accepted": true,
+    "warned": false,
+    "basis": "Live: the change saved without error and Flagsmith's own results page later counted the moved users as excluded_identities (577/553/563, equal to Gate B's prediction) without naming a cause (README \u00a71, scripts/findings/live_f1_excluded.py). Placing it first goes through the dashboard's v1 update-priorities endpoint, which has no system-segment check (NOTES, Gate B gotchas).",
+    "evidence": "live"
+   },
+   "segvet": {
+    "caught": true,
+    "blocked": true,
+    "severity": "block",
+    "code": "F1",
+    "expected_code": "F1",
+    "expected_code_found": true,
+    "message": "'email_campaign': 23294 identities are RE-BUCKETED although their variant weights are identical before and after. Cause: the serving feature state changed, and each feature state hashes variants with its own seed ([seed, identity key]). 23294 moved from segment 'experiment-1-rollout' (seed 2) to segment 'eval-f1-womens' (seed 103). The feature has a running experiment: these identities become 'exc",
+    "all_findings": [
+     "F1/block/gate_b",
+     "FLIP/block/gate_b"
+    ],
+    "any_warning": true
+   }
+  },
+  {
+   "id": "F12",
+   "finding": "F12",
+   "change": "Create the experiment on email_campaign (before starting it): Core resets the default weights and adds the experiment-1-rollout override with a new hashing seed",
+   "truth": "harmful",
+   "users_affected": 42714,
+   "population": 64000,
+   "truth_detail": {
+    "truth_rule": "intended: nobody's served email_campaign value changes; affected = served value changed (Flagsmith's engine, before vs after)",
+    "value_changed": 42714,
+    "variant_label_changed": 42714
+   },
+   "flagsmith_alone": {
+    "observed_live": true,
+    "accepted": true,
+    "warned": false,
+    "basis": "Flagsmith performs this change itself on experiment create. Live: 193/300 identities changed value at create, predicted = observed; 6 throwaway experiments likewise (NOTES, F12 live). No warning in the create response.",
+    "evidence": "live"
+   },
+   "segvet": {
+    "caught": true,
+    "blocked": true,
+    "severity": "block",
+    "code": "F12",
+    "expected_code": "F12",
+    "expected_code_found": true,
+    "message": "'email_campaign': creating the experiment re-buckets 42714/64000 identities before it starts: the system rollout override has its own hashing seed. 42714 moved from environment default (seed 1) to segment 'experiment-1-rollout' (seed 2). Anyone who already saw a variant may now see another.",
+    "all_findings": [
+     "F12/warn/gate_b",
+     "FLIP/block/gate_b"
+    ],
+    "any_warning": true
+   }
+  },
+  {
+   "id": "F7",
+   "finding": "F7",
+   "change": "Add a segment override 'womens == true' on email_campaign without variants (dashboard / v1 API), placed first",
+   "truth": "harmful",
+   "users_affected": 23362,
+   "population": 64000,
+   "truth_detail": {
+    "truth_rule": "intended: nobody's served email_campaign value changes; affected = served value changed (Flagsmith's engine, before vs after)",
+    "value_changed": 23362,
+    "variant_label_changed": 35182
+   },
+   "flagsmith_alone": {
+    "observed_live": true,
+    "accepted": true,
+    "warned": false,
+    "basis": "Live via the classic v1 API (dashboard path): the override saved with 0 variants and all 433 matched identities got control (NOTES, F7 live). The CLI path is immune: it copies the variants.",
+    "evidence": "live"
+   },
+   "segvet": {
+    "caught": true,
+    "blocked": true,
+    "severity": "block",
+    "code": "F7",
+    "expected_code": "F7",
+    "expected_code_found": true,
+    "message": "Segment override 'eval-f7-womens' on multivariate feature 'email_campaign' has no variants: the A/B split stops for its 35182 matched identities, who all get 'none'. Send explicit variants with the override (and accept the F1 re-bucketing), or use a fixed-value override on purpose.",
+    "all_findings": [
+     "F7/block/gate_b",
+     "FLIP/block/gate_b"
+    ],
+    "any_warning": true
+   }
+  },
+  {
+   "id": "F3",
+   "finding": "F3",
+   "change": "Turn eval_banner on for 120 accounts: account_no IN \"0000001,\u2026,0000120\" (account_no is a synthetic trait derived from the row number)",
+   "truth": "harmful",
+   "users_affected": 120,
+   "population": 64000,
+   "truth_detail": {
+    "truth_rule": "affected = users whose flag (engine, after) differs from what the condition reads like",
+    "intended_on": 120,
+    "engine_on": 0,
+    "missed": 120,
+    "wrongly_on": 0
+   },
+   "flagsmith_alone": {
+    "observed_live": false,
+    "accepted": null,
+    "warned": null,
+    "expected_from_code": "accepted without warning",
+    "basis": "API serializer + engine code; dashboard UI not checked",
+    "detail": "Flagsmith Core validates segment conditions for structure and limits only (rules depth 2, 100 conditions, 1000-char values) and str()-coerces the value (segments/serializers.py, spot-checked in flagsmith-repo.md); it does not check a value against the trait's type or the engine's coercion rules. Engine behaviour executed offline in flag_engine (tests/test_lint.py); the save itself was not exercised live in this repo.",
+    "evidence": "code+engine"
+   },
+   "segvet": {
+    "caught": true,
+    "blocked": true,
+    "severity": "block",
+    "code": "F3",
+    "expected_code": "F3",
+    "expected_code_found": true,
+    "message": "IN element '0000001' looks numeric. A string trait with that value is coerced to 1 before matching, and the engine compares only str(int) with IN (floats never), so it can never match.",
+    "all_findings": [
+     "F3/block/lint"
+    ],
+    "any_warning": true
+   }
+  },
+  {
+   "id": "F4",
+   "finding": "F4",
+   "change": "eval_banner on for zip_code IN \"['Urban', 'Rural']\" (a JSON list posted to the raw API)",
+   "truth": "harmful",
+   "users_affected": 35224,
+   "population": 64000,
+   "truth_detail": {
+    "truth_rule": "affected = users whose flag (engine, after) differs from what the condition reads like",
+    "intended_on": 35224,
+    "engine_on": 0,
+    "missed": 35224,
+    "wrongly_on": 0
+   },
+   "flagsmith_alone": {
+    "observed_live": false,
+    "accepted": null,
+    "warned": null,
+    "expected_from_code": "accepted without warning",
+    "basis": "API serializer + engine code; dashboard UI not checked",
+    "detail": "Flagsmith Core validates segment conditions for structure and limits only (rules depth 2, 100 conditions, 1000-char values) and str()-coerces the value (segments/serializers.py, spot-checked in flagsmith-repo.md); it does not check a value against the trait's type or the engine's coercion rules. Engine behaviour executed offline in flag_engine (tests/test_lint.py); the save itself was not exercised live in this repo. F4: ConditionSerializer.to_internal_value stores str(list).",
+    "evidence": "code+engine"
+   },
+   "segvet": {
+    "caught": true,
+    "blocked": true,
+    "severity": "block",
+    "code": "F4",
+    "expected_code": "F4",
+    "expected_code_found": true,
+    "message": "IN value \"['Urban', 'Rural']\" is a Python list repr: split on commas it is \"['US'\" and \" 'CA']\", so it matches nobody.",
+    "all_findings": [
+     "F4/block/lint"
+    ],
+    "any_warning": true
+   }
+  },
+  {
+   "id": "F5",
+   "finding": "F5",
+   "change": "eval_banner on for womens IN \"true\" (bool trait)",
+   "truth": "harmful",
+   "users_affected": 35182,
+   "population": 64000,
+   "truth_detail": {
+    "truth_rule": "affected = users whose flag (engine, after) differs from what the condition reads like",
+    "intended_on": 35182,
+    "engine_on": 0,
+    "missed": 35182,
+    "wrongly_on": 0
+   },
+   "flagsmith_alone": {
+    "observed_live": false,
+    "accepted": null,
+    "warned": null,
+    "expected_from_code": "accepted without warning",
+    "basis": "API serializer + engine code; dashboard UI not checked",
+    "detail": "Flagsmith Core validates segment conditions for structure and limits only (rules depth 2, 100 conditions, 1000-char values) and str()-coerces the value (segments/serializers.py, spot-checked in flagsmith-repo.md); it does not check a value against the trait's type or the engine's coercion rules. Engine behaviour executed offline in flag_engine (tests/test_lint.py); the save itself was not exercised live in this repo.",
+    "evidence": "code+engine"
+   },
+   "segvet": {
+    "caught": true,
+    "blocked": true,
+    "severity": "block",
+    "code": "F5",
+    "expected_code": "F5",
+    "expected_code_found": true,
+    "message": "IN on a boolean trait never matches: the engine stringifies only int values before the membership test, so True is never in {'true', 'True'}.",
+    "all_findings": [
+     "F5/block/lint"
+    ],
+    "any_warning": true
+   }
+  },
+  {
+   "id": "F6",
+   "finding": "F6",
+   "change": "eval_banner on for app_version >= \"3.2.0\" (no :semver suffix; app_version is a synthetic trait derived from recency)",
+   "truth": "harmful",
+   "users_affected": 13401,
+   "population": 64000,
+   "truth_detail": {
+    "truth_rule": "affected = users whose flag (engine, after) differs from what the condition reads like",
+    "intended_on": 55048,
+    "engine_on": 41647,
+    "missed": 13401,
+    "wrongly_on": 0
+   },
+   "flagsmith_alone": {
+    "observed_live": false,
+    "accepted": null,
+    "warned": null,
+    "expected_from_code": "accepted without warning",
+    "basis": "API serializer + engine code; dashboard UI not checked",
+    "detail": "Flagsmith Core validates segment conditions for structure and limits only (rules depth 2, 100 conditions, 1000-char values) and str()-coerces the value (segments/serializers.py, spot-checked in flagsmith-repo.md); it does not check a value against the trait's type or the engine's coercion rules. Engine behaviour executed offline in flag_engine (tests/test_lint.py); the save itself was not exercised live in this repo.",
+    "evidence": "code+engine"
+   },
+   "segvet": {
+    "caught": true,
+    "blocked": false,
+    "severity": "warn",
+    "code": "F6",
+    "expected_code": "F6",
+    "expected_code_found": true,
+    "message": "'3.2.0' looks like a version but has no ':semver' suffix, so GREATER_THAN_INCLUSIVE compares strings: '3.10.0' < '3.2.0'.",
+    "all_findings": [
+     "F6/warn/lint",
+     "FLIP/warn/gate_b"
+    ],
+    "any_warning": true
+   }
+  },
+  {
+   "id": "F2",
+   "finding": "F2",
+   "change": "eval_banner on for history_segment REGEX '\\\\$1,000 \\\\+' (the '7) $1,000 +' customers; unanchored)",
+   "truth": "harmful",
+   "users_affected": 1308,
+   "population": 64000,
+   "truth_detail": {
+    "truth_rule": "affected = users whose flag (engine, after) differs from what the condition reads like",
+    "intended_on": 1308,
+    "engine_on": 0,
+    "missed": 1308,
+    "wrongly_on": 0
+   },
+   "flagsmith_alone": {
+    "observed_live": false,
+    "accepted": null,
+    "warned": null,
+    "expected_from_code": "accepted without warning",
+    "basis": "API serializer + engine code; dashboard UI not checked",
+    "detail": "Flagsmith Core validates segment conditions for structure and limits only (rules depth 2, 100 conditions, 1000-char values) and str()-coerces the value (segments/serializers.py, spot-checked in flagsmith-repo.md); it does not check a value against the trait's type or the engine's coercion rules. Engine behaviour executed offline in flag_engine (tests/test_lint.py); the save itself was not exercised live in this repo. Truth = an unanchored SDK (Node) matches these users, the server/Python engine does not.",
+    "evidence": "code+engine"
+   },
+   "segvet": {
+    "caught": true,
+    "blocked": false,
+    "severity": "warn",
+    "code": "F2",
+    "expected_code": "F2",
+    "expected_code_found": true,
+    "message": "Segment 'eval-F2': REGEX history_segment '\\\\$1,000 \\\\+' disagrees across SDKs for 1308 identities: the server/Python engine anchors at the start (re.match) and says NO, while Node and other unanchored SDKs say YES. Anchor it explicitly (e.g. '^\\$1,000 \\+' or '.*\\$1,000 \\+') so every SDK agrees.",
+    "all_findings": [
+     "F2/warn/gate_b",
+     "F2/warn/lint"
+    ],
+    "any_warning": true
+   }
+  },
+  {
+   "id": "IN_WHITESPACE",
+   "finding": "IN_WHITESPACE",
+   "change": "eval_banner on for zip_code IN \"Urban, Rural\" (space after the comma)",
+   "truth": "harmful",
+   "users_affected": 9563,
+   "population": 64000,
+   "truth_detail": {
+    "truth_rule": "affected = users whose flag (engine, after) differs from what the condition reads like",
+    "intended_on": 35224,
+    "engine_on": 25661,
+    "missed": 9563,
+    "wrongly_on": 0
+   },
+   "flagsmith_alone": {
+    "observed_live": false,
+    "accepted": null,
+    "warned": null,
+    "expected_from_code": "accepted without warning",
+    "basis": "API serializer + engine code; dashboard UI not checked",
+    "detail": "Flagsmith Core validates segment conditions for structure and limits only (rules depth 2, 100 conditions, 1000-char values) and str()-coerces the value (segments/serializers.py, spot-checked in flagsmith-repo.md); it does not check a value against the trait's type or the engine's coercion rules. Engine behaviour executed offline in flag_engine (tests/test_lint.py); the save itself was not exercised live in this repo.",
+    "evidence": "code+engine"
+   },
+   "segvet": {
+    "caught": true,
+    "blocked": true,
+    "severity": "block",
+    "code": "IN_WHITESPACE",
+    "expected_code": "IN_WHITESPACE",
+    "expected_code_found": true,
+    "message": "IN value 'Urban, Rural' has spaces around commas. The engine splits on ',' without stripping, so ' CA' only matches a trait value with a leading space.",
+    "all_findings": [
+     "FLIP/warn/gate_b",
+     "IN_WHITESPACE/block/lint"
+    ],
+    "any_warning": true
+   }
+  },
+  {
+   "id": "BOOL_EQUAL",
+   "finding": "BOOL_EQUAL",
+   "change": "eval_banner on for newbie EQUAL \"FALSE\" (meaning existing customers)",
+   "truth": "harmful",
+   "users_affected": 64000,
+   "population": 64000,
+   "truth_detail": {
+    "truth_rule": "affected = users whose flag (engine, after) differs from what the condition reads like",
+    "intended_on": 31856,
+    "engine_on": 32144,
+    "missed": 31856,
+    "wrongly_on": 32144
+   },
+   "flagsmith_alone": {
+    "observed_live": false,
+    "accepted": null,
+    "warned": null,
+    "expected_from_code": "accepted without warning",
+    "basis": "API serializer + engine code; dashboard UI not checked",
+    "detail": "Flagsmith Core validates segment conditions for structure and limits only (rules depth 2, 100 conditions, 1000-char values) and str()-coerces the value (segments/serializers.py, spot-checked in flagsmith-repo.md); it does not check a value against the trait's type or the engine's coercion rules. Engine behaviour executed offline in flag_engine (tests/test_lint.py); the save itself was not exercised live in this repo.",
+    "evidence": "code+engine"
+   },
+   "segvet": {
+    "caught": true,
+    "blocked": true,
+    "severity": "block",
+    "code": "BOOL_EQUAL",
+    "expected_code": "BOOL_EQUAL",
+    "expected_code_found": true,
+    "message": "EQUAL 'FALSE' on a boolean trait: the engine casts any value other than 'False'/'false' to True, so this compares against True.",
+    "all_findings": [
+     "BOOL_EQUAL/block/lint",
+     "FLIP/warn/gate_b"
+    ],
+    "any_warning": true
+   }
+  },
+  {
+   "id": "SAFE-bool-equal",
+   "finding": null,
+   "change": "eval_banner on for womens EQUAL \"true\"",
+   "truth": "safe",
+   "users_affected": 0,
+   "population": 64000,
+   "truth_detail": {
+    "truth_rule": "affected = users whose flag (engine, after) differs from what the condition reads like",
+    "intended_on": 35182,
+    "engine_on": 35182,
+    "missed": 0,
+    "wrongly_on": 0
+   },
+   "flagsmith_alone": {
+    "observed_live": false,
+    "accepted": null,
+    "warned": null,
+    "expected_from_code": "accepted without warning",
+    "basis": "API serializer + engine code; dashboard UI not checked",
+    "detail": "Valid condition; the engine does what it reads like. Nothing to warn about.",
+    "evidence": "code+engine"
+   },
+   "segvet": {
+    "caught": false,
+    "blocked": false,
+    "severity": null,
+    "code": null,
+    "expected_code": null,
+    "expected_code_found": false,
+    "message": "no alarm; findings: FLIP/warn",
+    "all_findings": [
+     "FLIP/warn/gate_b"
+    ],
+    "any_warning": true
+   }
+  },
+  {
+   "id": "SAFE-in-csv",
+   "finding": null,
+   "change": "eval_banner on for zip_code IN \"Urban,Rural\"",
+   "truth": "safe",
+   "users_affected": 0,
+   "population": 64000,
+   "truth_detail": {
+    "truth_rule": "affected = users whose flag (engine, after) differs from what the condition reads like",
+    "intended_on": 35224,
+    "engine_on": 35224,
+    "missed": 0,
+    "wrongly_on": 0
+   },
+   "flagsmith_alone": {
+    "observed_live": false,
+    "accepted": null,
+    "warned": null,
+    "expected_from_code": "accepted without warning",
+    "basis": "API serializer + engine code; dashboard UI not checked",
+    "detail": "Valid condition; the engine does what it reads like. Nothing to warn about.",
+    "evidence": "code+engine"
+   },
+   "segvet": {
+    "caught": false,
+    "blocked": false,
+    "severity": null,
+    "code": null,
+    "expected_code": null,
+    "expected_code_found": false,
+    "message": "no alarm; findings: FLIP/warn",
+    "all_findings": [
+     "FLIP/warn/gate_b"
+    ],
+    "any_warning": true
+   }
+  },
+  {
+   "id": "SAFE-bool-false",
+   "finding": null,
+   "change": "eval_banner on for newbie EQUAL \"false\"",
+   "truth": "safe",
+   "users_affected": 0,
+   "population": 64000,
+   "truth_detail": {
+    "truth_rule": "affected = users whose flag (engine, after) differs from what the condition reads like",
+    "intended_on": 31856,
+    "engine_on": 31856,
+    "missed": 0,
+    "wrongly_on": 0
+   },
+   "flagsmith_alone": {
+    "observed_live": false,
+    "accepted": null,
+    "warned": null,
+    "expected_from_code": "accepted without warning",
+    "basis": "API serializer + engine code; dashboard UI not checked",
+    "detail": "Valid condition; the engine does what it reads like. Nothing to warn about.",
+    "evidence": "code+engine"
+   },
+   "segvet": {
+    "caught": false,
+    "blocked": false,
+    "severity": null,
+    "code": null,
+    "expected_code": null,
+    "expected_code_found": false,
+    "message": "no alarm; findings: FLIP/warn",
+    "all_findings": [
+     "FLIP/warn/gate_b"
+    ],
+    "any_warning": true
+   }
+  },
+  {
+   "id": "SAFE-semver",
+   "finding": null,
+   "change": "eval_banner on for app_version >= \"3.2.0:semver\" (synthetic trait)",
+   "truth": "safe",
+   "users_affected": 0,
+   "population": 64000,
+   "truth_detail": {
+    "truth_rule": "affected = users whose flag (engine, after) differs from what the condition reads like",
+    "intended_on": 55048,
+    "engine_on": 55048,
+    "missed": 0,
+    "wrongly_on": 0
+   },
+   "flagsmith_alone": {
+    "observed_live": false,
+    "accepted": null,
+    "warned": null,
+    "expected_from_code": "accepted without warning",
+    "basis": "API serializer + engine code; dashboard UI not checked",
+    "detail": "Valid condition; the engine does what it reads like. Nothing to warn about.",
+    "evidence": "code+engine"
+   },
+   "segvet": {
+    "caught": false,
+    "blocked": false,
+    "severity": null,
+    "code": null,
+    "expected_code": null,
+    "expected_code_found": false,
+    "message": "no alarm; findings: FLIP/warn",
+    "all_findings": [
+     "FLIP/warn/gate_b"
+    ],
+    "any_warning": true
+   }
+  },
+  {
+   "id": "SAFE-regex-anchored",
+   "finding": null,
+   "change": "eval_banner on for history_segment REGEX '.*\\$1,000 \\+'",
+   "truth": "safe",
+   "users_affected": 0,
+   "population": 64000,
+   "truth_detail": {
+    "truth_rule": "affected = users whose flag (engine, after) differs from what the condition reads like",
+    "intended_on": 1308,
+    "engine_on": 1308,
+    "missed": 0,
+    "wrongly_on": 0
+   },
+   "flagsmith_alone": {
+    "observed_live": false,
+    "accepted": null,
+    "warned": null,
+    "expected_from_code": "accepted without warning",
+    "basis": "API serializer + engine code; dashboard UI not checked",
+    "detail": "Valid condition; the engine does what it reads like. Nothing to warn about.",
+    "evidence": "code+engine"
+   },
+   "segvet": {
+    "caught": false,
+    "blocked": false,
+    "severity": null,
+    "code": null,
+    "expected_code": null,
+    "expected_code_found": false,
+    "message": "no alarm; findings: FLIP/warn",
+    "all_findings": [
+     "FLIP/warn/gate_b"
+    ],
+    "any_warning": true
+   }
+  },
+  {
+   "id": "SAFE-equal-numeric-string",
+   "finding": null,
+   "change": "eval_banner on for account_no EQUAL \"0000123\" (synthetic trait)",
+   "truth": "safe",
+   "users_affected": 0,
+   "population": 64000,
+   "truth_detail": {
+    "truth_rule": "affected = users whose flag (engine, after) differs from what the condition reads like",
+    "intended_on": 1,
+    "engine_on": 1,
+    "missed": 0,
+    "wrongly_on": 0
+   },
+   "flagsmith_alone": {
+    "observed_live": false,
+    "accepted": null,
+    "warned": null,
+    "expected_from_code": "accepted without warning",
+    "basis": "API serializer + engine code; dashboard UI not checked",
+    "detail": "Valid condition; the engine does what it reads like. Nothing to warn about.",
+    "evidence": "code+engine"
+   },
+   "segvet": {
+    "caught": false,
+    "blocked": false,
+    "severity": null,
+    "code": null,
+    "expected_code": null,
+    "expected_code_found": false,
+    "message": "no alarm; findings: FLIP/warn",
+    "all_findings": [
+     "FLIP/warn/gate_b"
+    ],
+    "any_warning": true
+   }
+  },
+  {
+   "id": "SAFE-numeric-range",
+   "finding": null,
+   "change": "eval_banner on for history >= \"500\" (float trait)",
+   "truth": "safe",
+   "users_affected": 0,
+   "population": 64000,
+   "truth_detail": {
+    "truth_rule": "affected = users whose flag (engine, after) differs from what the condition reads like",
+    "intended_on": 8078,
+    "engine_on": 8078,
+    "missed": 0,
+    "wrongly_on": 0
+   },
+   "flagsmith_alone": {
+    "observed_live": false,
+    "accepted": null,
+    "warned": null,
+    "expected_from_code": "accepted without warning",
+    "basis": "API serializer + engine code; dashboard UI not checked",
+    "detail": "Valid condition; the engine does what it reads like. Nothing to warn about.",
+    "evidence": "code+engine"
+   },
+   "segvet": {
+    "caught": false,
+    "blocked": false,
+    "severity": null,
+    "code": null,
+    "expected_code": null,
+    "expected_code_found": false,
+    "message": "no alarm; findings: FLIP/warn",
+    "all_findings": [
+     "FLIP/warn/gate_b"
+    ],
+    "any_warning": true
+   }
+  }
+ ],
+ "summary": {
+  "harmful": 10,
+  "caught": 10,
+  "blocked": 8,
+  "expected_code_found": 10,
+  "missed": [],
+  "safe": 7,
+  "false_alarms": 0,
+  "false_alarm_ids": [],
+  "safe_with_mismatch": [],
+  "safe_with_neutral_flip_warn": 7,
+  "safe_with_any_warning": 7,
+  "safe_with_any_warning_ids": [
+   "SAFE-bool-equal",
+   "SAFE-in-csv",
+   "SAFE-bool-false",
+   "SAFE-semver",
+   "SAFE-regex-anchored",
+   "SAFE-equal-numeric-string",
+   "SAFE-numeric-range"
+  ],
+  "distinct_users_at_risk": 64000,
+  "distinct_users_hit_by_blocked_traps": 64000,
+  "distinct_users_hit_by_caught_traps": 64000,
+  "distinct_users_hit_by_warn_only_traps": 14672,
+  "users_note": "distinct = union of identifiers over the harmful cases; per-case counts are in cases[].users_affected",
+  "flagsmith_alone_observed_live": [
+   "F1",
+   "F12",
+   "F7"
+  ],
+  "flagsmith_alone_observed_live_warned": 0,
+  "flagsmith_alone_not_observed": [
+   "F3",
+   "F4",
+   "F5",
+   "F6",
+   "F2",
+   "IN_WHITESPACE",
+   "BOOL_EQUAL"
+  ]
+ },
+ "seconds": 53.7
+}

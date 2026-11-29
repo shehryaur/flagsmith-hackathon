@@ -1,0 +1,2374 @@
+{
+ "kind": "gate_a_eval",
+ "generated_at": "2026-11-29T00:02:27+00:00",
+ "labels": {
+  "naive": "no holdout (in-sample pick)",
+  "naive_search_only": "no holdout (in-sample pick), search candidates only (no overfit fine-cell tree)",
+  "simple_holdout": "simple holdout",
+  "holdout_ttest": "holdout + one t-test",
+  "segvet": "Segment Vet"
+ },
+ "method": "Real Hillstrom rows (data/hillstrom.csv, 64,000 customers, arms mens/womens/control, objective = visit, decision context 'global', min effect 0.01, cost_per_send 0). TRIALS: 100 per scenario; every trial re-uses the SAME 64,000 rows (re-permuted or re-planted, re-split with a new seed), so trials are not independent datasets and the 95% Wilson intervals describe Monte-Carlo variation over seeds on this one dataset, not over datasets. NULL world: arm labels randomly permuted across all units (seeded per trial); the permuted label is independent of every trait and outcome, so E[visit | traits, arm] is identical for every arm and, because cost_per_send = 0, every targeting policy has exactly the same true value: anything shipped is a fake win (this claim would not hold with a positive send cost). PLANTED worlds: real arms and outcomes, plus, for units in one covariate segment that got one arm, each non-visit is flipped to a visit with probability delta/(1-p0) (seeded per trial), which raises that cell's expected visit rate by exactly delta; the womens-buyers effect is run at several deltas (a power curve). CORRECT rule: the shipped policy serves the planted arm to >= 80% of the segment AND <= 20% of everyone else AND the difference is >= 0.60 (the margin is implied by the first two conditions, so it changes no count; the rule stays sensitive to trait overlap, see examples[].coverage). A shipped policy that improves outcomes some other way counts as not correct; shipped_positive_held_out counts ships whose held-out gain vs the train-chosen best baseline is > 0, for the three holdout workflows. WORKFLOWS (all see the same world each trial): NO HOLDOUT (in-sample pick; key 'naive'): candidates from segvet.candidates.generate_candidates on ALL the data, ship the best in-sample gain over the best single-arm baseline if > 0 - a worst-case analyst, not Flagsmith itself (Flagsmith does not search segments). 'naive_search_only' is the same without the deliberately overfit fine-cell candidate. The next three share ONE seeded 50/50 split (identical to prereg) and ONE candidate set generated on train: SIMPLE HOLDOUT: best train-gain candidate (fine-cell tree excluded), ship if its held-out gain vs the baseline chosen on train is > 0. HOLDOUT + ONE T-TEST: same pick, ship if the one-sided p-value of that held-out gain is < 0.05 (z statistic with the paired-bootstrap SE, equivalent to a t-test at n ~ 32,000; no multiplicity correction, no other baselines, no min effect). SEGMENT VET: segvet.gate_a.run_gate_a as shipped (held-out Hajek IPS, paired bootstrap, Holm over all candidates, intersection-union over all baselines, alpha 0.05); shipped = the recommended PASS candidate.",
+ "trials": 100,
+ "trials_are_independent_datasets": false,
+ "n_boot": 2000,
+ "seed": 7,
+ "n_units": 64000,
+ "cost_per_send": 0.0,
+ "interval": "95% Wilson score",
+ "correct_rule": {
+  "segment_min": 0.8,
+  "others_max": 0.2,
+  "margin_min": 0.6
+ },
+ "scenarios": [
+  {
+   "name": "null: arms permuted (A/A)",
+   "truth": "no real effect (holds at cost_per_send = 0; with a positive send cost a policy serving control more would be genuinely better)",
+   "naive": {
+    "label": "no holdout (in-sample pick)",
+    "shipped": 100,
+    "correct": 0,
+    "wrong": 100,
+    "rate": 1.0,
+    "rate_ci95": [
+     0.963,
+     1.0
+    ],
+    "rate_means": "fake-win ship rate (shipped / trials)",
+    "shipped_positive_held_out": null,
+    "shipped_positive_held_out_ci95": null,
+    "shipped_positive_held_out_note": "no held-out data in this workflow"
+   },
+   "naive_search_only": {
+    "label": "no holdout (in-sample pick), search candidates only (no overfit fine-cell tree)",
+    "shipped": 100,
+    "correct": 0,
+    "wrong": 100,
+    "rate": 1.0,
+    "rate_ci95": [
+     0.963,
+     1.0
+    ],
+    "rate_means": "fake-win ship rate (shipped / trials)",
+    "shipped_positive_held_out": null,
+    "shipped_positive_held_out_ci95": null,
+    "shipped_positive_held_out_note": "no held-out data in this workflow"
+   },
+   "simple_holdout": {
+    "label": "simple holdout",
+    "shipped": 48,
+    "correct": 0,
+    "wrong": 48,
+    "rate": 0.48,
+    "rate_ci95": [
+     0.3846,
+     0.5768
+    ],
+    "rate_means": "fake-win ship rate (shipped / trials)",
+    "shipped_positive_held_out": 48,
+    "shipped_positive_held_out_ci95": [
+     0.3846,
+     0.5768
+    ]
+   },
+   "holdout_ttest": {
+    "label": "holdout + one t-test",
+    "shipped": 6,
+    "correct": 0,
+    "wrong": 6,
+    "rate": 0.06,
+    "rate_ci95": [
+     0.0278,
+     0.1248
+    ],
+    "rate_means": "fake-win ship rate (shipped / trials)",
+    "shipped_positive_held_out": 6,
+    "shipped_positive_held_out_ci95": [
+     0.0278,
+     0.1248
+    ]
+   },
+   "segvet": {
+    "label": "Segment Vet",
+    "shipped": 0,
+    "correct": 0,
+    "wrong": 0,
+    "rate": 0.0,
+    "rate_ci95": [
+     0.0,
+     0.037
+    ],
+    "rate_means": "fake-win ship rate (shipped / trials)",
+    "shipped_positive_held_out": 0,
+    "shipped_positive_held_out_ci95": [
+     0.0,
+     0.037
+    ]
+   },
+   "naive_claimed_in_sample_gain": {
+    "mean": 0.022907296067287225,
+    "min": 0.01857578711510613,
+    "max": 0.028004338627090702
+   },
+   "segvet_verdicts_all_candidates": {
+    "REFUSED": 586,
+    "NOT_ENOUGH_DATA": 14
+   },
+   "segvet_shipped_held_out_gain": null,
+   "shipped_policies": {
+    "naive": {
+     "fine-cell tree: 132 cells re-targeted of 237 (overfit control)": 8,
+     "fine-cell tree: 126 cells re-targeted of 237 (overfit control)": 8,
+     "fine-cell tree: 129 cells re-targeted of 237 (overfit control)": 7,
+     "fine-cell tree: 135 cells re-targeted of 237 (overfit control)": 7,
+     "fine-cell tree: 131 cells re-targeted of 237 (overfit control)": 6
+    },
+    "naive_search_only": {
+     "search: channel == Phone AND mens == false -> womens; history_segment == 7) $1,000 + AND \u2026": 1,
+     "search: history >= 115.28 AND mens == true -> womens; channel == Multichannel AND recency\u2026": 1,
+     "search: history >= 210.81 AND newbie == false -> mens; channel == Phone AND recency >= 2 \u2026": 1,
+     "search: channel == Phone AND history < 382.03 -> womens; newbie == true AND recency >= 7 \u2026": 1,
+     "search: channel == Web AND recency >= 7 -> womens; recency < 2 -> control; history < 115.\u2026": 1
+    },
+    "simple_holdout": {
+     "search: newbie == false -> mens; history < 382.14 AND mens == true -> womens; history_seg\u2026": 1,
+     "search: channel == Web AND womens == true -> mens; mens == true AND zip_code == Rural -> \u2026": 1,
+     "search: history < 383.87 AND recency >= 2 -> womens; history_segment == 5) $500 - $750 AN\u2026": 1,
+     "search: history >= 50.42 AND mens == false -> womens; history >= 379.66 AND recency >= 2 \u2026": 1,
+     "search: mens == true AND recency < 7 -> control; channel == Phone AND history_segment == \u2026": 1
+    },
+    "holdout_ttest": {
+     "search: history >= 50.42 AND mens == false -> womens; history >= 379.66 AND recency >= 2 \u2026": 1,
+     "search: recency < 4 -> mens; mens == false -> womens; history < 208.33 AND recency >= 7 -\u2026": 1,
+     "search: history_segment == 2) $100 - $200 AND mens == true -> control; history_segment ==\u2026": 1,
+     "search: history_segment == 2) $100 - $200 AND recency < 10 -> mens; history_segment == 4)\u2026": 1,
+     "search: zip_code == Urban -> mens; newbie == true AND recency < 4 -> control; history_seg\u2026": 1
+    },
+    "segvet": {}
+   },
+   "examples": [
+    {
+     "trial": 0,
+     "seed": 7000,
+     "naive": {
+      "shipped": true,
+      "correct": false,
+      "policy": "fine-cell tree: 120 cells re-targeted of 237 (overfit control)",
+      "in_sample_gain": 0.01858
+     },
+     "naive_search_only": {
+      "shipped": true,
+      "correct": false,
+      "policy": "search: channel == Phone AND mens == false -> womens; history_segment == 7) $1,000 + AND recency >= 2 -> control; chann\u2026",
+      "in_sample_gain": 0.00298
+     },
+     "simple_holdout": {
+      "shipped": false,
+      "correct": false,
+      "policy": "search: history >= 116.4 AND recency < 4 -> womens; history < 212.23 AND zip_code == Rural -> womens; history >= 116.4 \u2026",
+      "held_out_gain_vs_train_baseline": -0.00736,
+      "p_one_sided": 0.98195
+     },
+     "holdout_ttest": {
+      "shipped": false,
+      "correct": false,
+      "policy": "search: history >= 116.4 AND recency < 4 -> womens; history < 212.23 AND zip_code == Rural -> womens; history >= 116.4 \u2026",
+      "held_out_gain_vs_train_baseline": -0.00736,
+      "p_one_sided": 0.98195
+     },
+     "segvet": {
+      "shipped": false,
+      "correct": false,
+      "policy": null,
+      "held_out_gain_vs_train_baseline": null,
+      "verdicts": {
+       "REFUSED": 6
+      },
+      "held_out_gain_vs_binding_baseline": null,
+      "ci": null
+     }
+    },
+    {
+     "trial": 25,
+     "seed": 7025,
+     "naive": {
+      "shipped": true,
+      "correct": false,
+      "policy": "fine-cell tree: 135 cells re-targeted of 237 (overfit control)",
+      "in_sample_gain": 0.02347
+     },
+     "naive_search_only": {
+      "shipped": true,
+      "correct": false,
+      "policy": "search: history < 210.81 AND recency >= 4 -> womens; channel == Phone AND recency < 10 -> mens; history >= 50.3 AND rec\u2026",
+      "in_sample_gain": 0.00528
+     },
+     "simple_holdout": {
+      "shipped": false,
+      "correct": false,
+      "policy": "search: mens == false AND newbie == true -> womens; recency >= 4 AND womens == false -> mens; history_segment == 3) $20\u2026",
+      "held_out_gain_vs_train_baseline": -0.00136,
+      "p_one_sided": 0.65538
+     },
+     "holdout_ttest": {
+      "shipped": false,
+      "correct": false,
+      "policy": "search: mens == false AND newbie == true -> womens; recency >= 4 AND womens == false -> mens; history_segment == 3) $20\u2026",
+      "held_out_gain_vs_train_baseline": -0.00136,
+      "p_one_sided": 0.65538
+     },
+     "segvet": {
+      "shipped": false,
+      "correct": false,
+      "policy": null,
+      "held_out_gain_vs_train_baseline": null,
+      "verdicts": {
+       "REFUSED": 6
+      },
+      "held_out_gain_vs_binding_baseline": null,
+      "ci": null
+     }
+    },
+    {
+     "trial": 50,
+     "seed": 7050,
+     "naive": {
+      "shipped": true,
+      "correct": false,
+      "policy": "fine-cell tree: 123 cells re-targeted of 237 (overfit control)",
+      "in_sample_gain": 0.02136
+     },
+     "naive_search_only": {
+      "shipped": true,
+      "correct": false,
+      "policy": "search: history_segment == 5) $500 - $750 AND recency < 4 -> womens; mens == true AND recency >= 10 -> womens; history \u2026",
+      "in_sample_gain": 0.00486
+     },
+     "simple_holdout": {
+      "shipped": false,
+      "correct": false,
+      "policy": "search: newbie == true AND zip_code == Surburban -> control; channel == Web AND history >= 382.3 -> control; recency >=\u2026",
+      "held_out_gain_vs_train_baseline": -0.00359,
+      "p_one_sided": 0.9157
+     },
+     "holdout_ttest": {
+      "shipped": false,
+      "correct": false,
+      "policy": "search: newbie == true AND zip_code == Surburban -> control; channel == Web AND history >= 382.3 -> control; recency >=\u2026",
+      "held_out_gain_vs_train_baseline": -0.00359,
+      "p_one_sided": 0.9157
+     },
+     "segvet": {
+      "shipped": false,
+      "correct": false,
+      "policy": null,
+      "held_out_gain_vs_train_baseline": null,
+      "verdicts": {
+       "REFUSED": 6
+      },
+      "held_out_gain_vs_binding_baseline": null,
+      "ci": null
+     }
+    },
+    {
+     "trial": 74,
+     "seed": 7074,
+     "naive": {
+      "shipped": true,
+      "correct": false,
+      "policy": "fine-cell tree: 136 cells re-targeted of 237 (overfit control)",
+      "in_sample_gain": 0.02327
+     },
+     "naive_search_only": {
+      "shipped": true,
+      "correct": false,
+      "policy": "search: recency < 4 AND womens == false -> womens; history < 382.03 AND zip_code == Surburban -> womens; mens == false \u2026",
+      "in_sample_gain": 0.00562
+     },
+     "simple_holdout": {
+      "shipped": false,
+      "correct": false,
+      "policy": "search: recency >= 2 AND zip_code == Surburban -> womens; channel == Phone AND mens == true -> womens; newbie == false \u2026",
+      "held_out_gain_vs_train_baseline": -0.00132,
+      "p_one_sided": 0.63555
+     },
+     "holdout_ttest": {
+      "shipped": false,
+      "correct": false,
+      "policy": "search: recency >= 2 AND zip_code == Surburban -> womens; channel == Phone AND mens == true -> womens; newbie == false \u2026",
+      "held_out_gain_vs_train_baseline": -0.00132,
+      "p_one_sided": 0.63555
+     },
+     "segvet": {
+      "shipped": false,
+      "correct": false,
+      "policy": null,
+      "held_out_gain_vs_train_baseline": null,
+      "verdicts": {
+       "REFUSED": 6
+      },
+      "held_out_gain_vs_binding_baseline": null,
+      "ci": null
+     }
+    },
+    {
+     "trial": 99,
+     "seed": 7099,
+     "naive": {
+      "shipped": true,
+      "correct": false,
+      "policy": "fine-cell tree: 132 cells re-targeted of 237 (overfit control)",
+      "in_sample_gain": 0.02355
+     },
+     "naive_search_only": {
+      "shipped": true,
+      "correct": false,
+      "policy": "search: history >= 210.81 AND recency < 7 -> mens; history < 115.28 AND recency >= 7 -> womens; recency < 2 -> womens; \u2026",
+      "in_sample_gain": 0.00866
+     },
+     "simple_holdout": {
+      "shipped": true,
+      "correct": false,
+      "policy": "search: history >= 208.62 AND mens == true -> mens; recency < 10 AND zip_code == Urban -> mens; history >= 208.62 AND z\u2026",
+      "held_out_gain_vs_train_baseline": 0.00588,
+      "p_one_sided": 0.05616
+     },
+     "holdout_ttest": {
+      "shipped": false,
+      "correct": false,
+      "policy": "search: history >= 208.62 AND mens == true -> mens; recency < 10 AND zip_code == Urban -> mens; history >= 208.62 AND z\u2026",
+      "held_out_gain_vs_train_baseline": 0.00588,
+      "p_one_sided": 0.05616
+     },
+     "segvet": {
+      "shipped": false,
+      "correct": false,
+      "policy": null,
+      "held_out_gain_vs_train_baseline": null,
+      "verdicts": {
+       "REFUSED": 6
+      },
+      "held_out_gain_vs_binding_baseline": null,
+      "ci": null
+     }
+    }
+   ],
+   "seconds": 179.3
+  },
+  {
+   "name": "planted: channel == Web -> womens, +0.05",
+   "truth": "real effect planted: channel == Web (44.1% of units) under arm 'womens' +0.05 visit probability (0.1645 -> 0.2145 vs best other arm 0.1944 in the segment). Correct policy 'channel == Web -> womens, else mens' beats 'all mens' by ~+0.0089 (from full-data real rates). correct = recovers the planted segment; a different real gain is reported separately (shipped_positive_held_out), not as a detection",
+   "planted": {
+    "segment": "channel == Web",
+    "arm": "womens",
+    "delta": 0.05,
+    "segment_share": 0.440890625,
+    "segment_rates_before_planting": {
+     "control": {
+      "rate": 0.11885202176464313,
+      "n": 9373
+     },
+     "mens": {
+      "rate": 0.19441517386722867,
+      "n": 9490
+     },
+     "womens": {
+      "rate": 0.16452854393842206,
+      "n": 9354
+     }
+    },
+    "expected_true_gain_of_correct_policy": 0.008867796301544753,
+    "expected_true_gain_note": "share x (p0 + delta - rate of 'mens' in the segment), from full-data rates before planting; this is the true policy gain the planted effect is worth",
+    "planted_arm_becomes_best_in_segment": true
+   },
+   "naive": {
+    "label": "no holdout (in-sample pick)",
+    "shipped": 100,
+    "correct": 0,
+    "wrong": 100,
+    "rate": 0.0,
+    "rate_ci95": [
+     0.0,
+     0.037
+    ],
+    "rate_means": "planted-segment recovery rate (correct / trials)",
+    "ship_rate": 1.0,
+    "ship_rate_ci95": [
+     0.963,
+     1.0
+    ],
+    "shipped_positive_held_out": null,
+    "shipped_positive_held_out_ci95": null,
+    "shipped_positive_held_out_note": "no held-out data in this workflow"
+   },
+   "naive_search_only": {
+    "label": "no holdout (in-sample pick), search candidates only (no overfit fine-cell tree)",
+    "shipped": 100,
+    "correct": 0,
+    "wrong": 100,
+    "rate": 0.0,
+    "rate_ci95": [
+     0.0,
+     0.037
+    ],
+    "rate_means": "planted-segment recovery rate (correct / trials)",
+    "ship_rate": 1.0,
+    "ship_rate_ci95": [
+     0.963,
+     1.0
+    ],
+    "shipped_positive_held_out": null,
+    "shipped_positive_held_out_ci95": null,
+    "shipped_positive_held_out_note": "no held-out data in this workflow"
+   },
+   "simple_holdout": {
+    "label": "simple holdout",
+    "shipped": 100,
+    "correct": 2,
+    "wrong": 98,
+    "rate": 0.02,
+    "rate_ci95": [
+     0.0055,
+     0.07
+    ],
+    "rate_means": "planted-segment recovery rate (correct / trials)",
+    "ship_rate": 1.0,
+    "ship_rate_ci95": [
+     0.963,
+     1.0
+    ],
+    "shipped_positive_held_out": 100,
+    "shipped_positive_held_out_ci95": [
+     0.963,
+     1.0
+    ]
+   },
+   "holdout_ttest": {
+    "label": "holdout + one t-test",
+    "shipped": 89,
+    "correct": 2,
+    "wrong": 87,
+    "rate": 0.02,
+    "rate_ci95": [
+     0.0055,
+     0.07
+    ],
+    "rate_means": "planted-segment recovery rate (correct / trials)",
+    "ship_rate": 0.89,
+    "ship_rate_ci95": [
+     0.8137,
+     0.9375
+    ],
+    "shipped_positive_held_out": 89,
+    "shipped_positive_held_out_ci95": [
+     0.8137,
+     0.9375
+    ]
+   },
+   "segvet": {
+    "label": "Segment Vet",
+    "shipped": 85,
+    "correct": 0,
+    "wrong": 85,
+    "rate": 0.0,
+    "rate_ci95": [
+     0.0,
+     0.037
+    ],
+    "rate_means": "planted-segment recovery rate (correct / trials)",
+    "ship_rate": 0.85,
+    "ship_rate_ci95": [
+     0.7672,
+     0.9069
+    ],
+    "shipped_positive_held_out": 85,
+    "shipped_positive_held_out_ci95": [
+     0.7672,
+     0.9069
+    ]
+   },
+   "naive_claimed_in_sample_gain": {
+    "mean": 0.020332922037779973,
+    "min": 0.018287545948015238,
+    "max": 0.02280815332640701
+   },
+   "segvet_verdicts_all_candidates": {
+    "NOT_ENOUGH_DATA": 169,
+    "PASS": 332,
+    "REFUSED": 95
+   },
+   "segvet_shipped_held_out_gain": {
+    "mean": 0.012328086265405372,
+    "min": 0.00805056762297976,
+    "max": 0.020279249950783784,
+    "n": 85,
+    "note": "held-out gain vs the binding baseline on the test half the policy was not chosen on"
+   },
+   "shipped_policies": {
+    "naive": {
+     "fine-cell tree: 91 cells re-targeted of 237 (overfit control)": 21,
+     "fine-cell tree: 92 cells re-targeted of 237 (overfit control)": 17,
+     "fine-cell tree: 90 cells re-targeted of 237 (overfit control)": 15,
+     "fine-cell tree: 94 cells re-targeted of 237 (overfit control)": 10,
+     "fine-cell tree: 89 cells re-targeted of 237 (overfit control)": 9
+    },
+    "naive_search_only": {
+     "search: mens == false -> womens; channel == Web AND newbie == true -> womens; history_seg\u2026": 82,
+     "search: mens == false -> womens; channel == Web AND newbie == true -> womens; else mens": 12,
+     "search: mens == false -> womens; channel == Web AND zip_code == Urban -> womens; else mens": 2,
+     "search: mens == false -> womens; channel == Web AND history_segment == 5) $500 - $750 -> \u2026": 1,
+     "search: mens == false -> womens; history_segment == 4) $350 - $500 AND recency >= 10 -> w\u2026": 1
+    },
+    "simple_holdout": {
+     "search: mens == false -> womens; channel == Web AND newbie == true -> womens; history_seg\u2026": 15,
+     "search: mens == false -> womens; channel == Web AND newbie == true -> womens; else mens": 13,
+     "search: mens == false -> womens; channel == Web AND zip_code == Urban -> womens; else mens": 6,
+     "search: channel == Web AND mens == false -> womens; channel == Web AND newbie == true -> \u2026": 4,
+     "search: mens == false -> womens; history_segment == 2) $100 - $200 AND recency >= 10 -> w\u2026": 4
+    },
+    "holdout_ttest": {
+     "search: mens == false -> womens; channel == Web AND newbie == true -> womens; history_seg\u2026": 15,
+     "search: mens == false -> womens; channel == Web AND newbie == true -> womens; else mens": 13,
+     "search: mens == false -> womens; channel == Web AND zip_code == Urban -> womens; else mens": 6,
+     "search: channel == Web AND mens == false -> womens; channel == Web AND newbie == true -> \u2026": 4,
+     "search: channel == Web AND recency < 10 -> womens; mens == false AND zip_code == Surburba\u2026": 3
+    },
+    "segvet": {
+     "mens buyers -> mens, else womens": 57,
+     "search: mens == false -> womens; channel == Web AND newbie == true -> womens; else mens": 24,
+     "search: mens == false -> womens; channel == Web AND zip_code == Urban -> womens; else mens": 3,
+     "search: mens == false -> womens; channel == Web AND history >= 383.33 -> womens; else mens": 1
+    }
+   },
+   "examples": [
+    {
+     "trial": 0,
+     "seed": 7000,
+     "naive": {
+      "shipped": true,
+      "correct": false,
+      "policy": "fine-cell tree: 90 cells re-targeted of 237 (overfit control)",
+      "coverage": {
+       "segment_served_planted_arm": 0.521,
+       "others_served_planted_arm": 0.266
+      },
+      "in_sample_gain": 0.02015
+     },
+     "naive_search_only": {
+      "shipped": true,
+      "correct": false,
+      "policy": "search: mens == false -> womens; channel == Web AND newbie == true -> womens; history_segment == 4) $350 - $500 AND rec\u2026",
+      "coverage": {
+       "segment_served_planted_arm": 0.731,
+       "others_served_planted_arm": 0.45
+      },
+      "in_sample_gain": 0.01261
+     },
+     "simple_holdout": {
+      "shipped": true,
+      "correct": false,
+      "policy": "search: mens == false -> womens; channel == Web AND history < 116.4 -> womens; else mens",
+      "coverage": {
+       "segment_served_planted_arm": 0.688,
+       "others_served_planted_arm": 0.441
+      },
+      "held_out_gain_vs_train_baseline": 0.01007,
+      "p_one_sided": 0.00366
+     },
+     "holdout_ttest": {
+      "shipped": true,
+      "correct": false,
+      "policy": "search: mens == false -> womens; channel == Web AND history < 116.4 -> womens; else mens",
+      "coverage": {
+       "segment_served_planted_arm": 0.688,
+       "others_served_planted_arm": 0.441
+      },
+      "held_out_gain_vs_train_baseline": 0.01007,
+      "p_one_sided": 0.00366
+     },
+     "segvet": {
+      "shipped": true,
+      "correct": false,
+      "policy": "mens buyers -> mens, else womens",
+      "coverage": {
+       "segment_served_planted_arm": 0.46,
+       "others_served_planted_arm": 0.441
+      },
+      "held_out_gain_vs_train_baseline": 0.0115,
+      "verdicts": {
+       "NOT_ENOUGH_DATA": 2,
+       "PASS": 4
+      },
+      "held_out_gain_vs_binding_baseline": 0.011501050738036644,
+      "ci": [
+       0.005395133199717491,
+       0.0184920301188977
+      ]
+     }
+    },
+    {
+     "trial": 25,
+     "seed": 7025,
+     "naive": {
+      "shipped": true,
+      "correct": false,
+      "policy": "fine-cell tree: 92 cells re-targeted of 237 (overfit control)",
+      "coverage": {
+       "segment_served_planted_arm": 0.565,
+       "others_served_planted_arm": 0.266
+      },
+      "in_sample_gain": 0.02019
+     },
+     "naive_search_only": {
+      "shipped": true,
+      "correct": false,
+      "policy": "search: mens == false -> womens; channel == Web AND newbie == true -> womens; history_segment == 4) $350 - $500 AND rec\u2026",
+      "coverage": {
+       "segment_served_planted_arm": 0.731,
+       "others_served_planted_arm": 0.45
+      },
+      "in_sample_gain": 0.01336
+     },
+     "simple_holdout": {
+      "shipped": true,
+      "correct": false,
+      "policy": "search: mens == false -> womens; channel == Web AND newbie == true -> womens; else mens",
+      "coverage": {
+       "segment_served_planted_arm": 0.726,
+       "others_served_planted_arm": 0.441
+      },
+      "held_out_gain_vs_train_baseline": 0.01391,
+      "p_one_sided": 0.00038
+     },
+     "holdout_ttest": {
+      "shipped": true,
+      "correct": false,
+      "policy": "search: mens == false -> womens; channel == Web AND newbie == true -> womens; else mens",
+      "coverage": {
+       "segment_served_planted_arm": 0.726,
+       "others_served_planted_arm": 0.441
+      },
+      "held_out_gain_vs_train_baseline": 0.01391,
+      "p_one_sided": 0.00038
+     },
+     "segvet": {
+      "shipped": true,
+      "correct": false,
+      "policy": "search: mens == false -> womens; channel == Web AND newbie == true -> womens; else mens",
+      "coverage": {
+       "segment_served_planted_arm": 0.726,
+       "others_served_planted_arm": 0.441
+      },
+      "held_out_gain_vs_train_baseline": 0.01391,
+      "verdicts": {
+       "PASS": 5,
+       "NOT_ENOUGH_DATA": 1
+      },
+      "held_out_gain_vs_binding_baseline": 0.013910597682195741,
+      "ci": [
+       0.005503054176779705,
+       0.021798643856809664
+      ]
+     }
+    },
+    {
+     "trial": 50,
+     "seed": 7050,
+     "naive": {
+      "shipped": true,
+      "correct": false,
+      "policy": "fine-cell tree: 91 cells re-targeted of 237 (overfit control)",
+      "coverage": {
+       "segment_served_planted_arm": 0.571,
+       "others_served_planted_arm": 0.266
+      },
+      "in_sample_gain": 0.0203
+     },
+     "naive_search_only": {
+      "shipped": true,
+      "correct": false,
+      "policy": "search: mens == false -> womens; channel == Web AND newbie == true -> womens; history_segment == 4) $350 - $500 AND rec\u2026",
+      "coverage": {
+       "segment_served_planted_arm": 0.731,
+       "others_served_planted_arm": 0.45
+      },
+      "in_sample_gain": 0.01294
+     },
+     "simple_holdout": {
+      "shipped": true,
+      "correct": false,
+      "policy": "search: mens == false -> womens; channel == Web AND history_segment == 2) $100 - $200 -> womens; channel == Web AND new\u2026",
+      "coverage": {
+       "segment_served_planted_arm": 0.794,
+       "others_served_planted_arm": 0.441
+      },
+      "held_out_gain_vs_train_baseline": 0.00921,
+      "p_one_sided": 0.01114
+     },
+     "holdout_ttest": {
+      "shipped": true,
+      "correct": false,
+      "policy": "search: mens == false -> womens; channel == Web AND history_segment == 2) $100 - $200 -> womens; channel == Web AND new\u2026",
+      "coverage": {
+       "segment_served_planted_arm": 0.794,
+       "others_served_planted_arm": 0.441
+      },
+      "held_out_gain_vs_train_baseline": 0.00921,
+      "p_one_sided": 0.01114
+     },
+     "segvet": {
+      "shipped": true,
+      "correct": false,
+      "policy": "mens buyers -> mens, else womens",
+      "coverage": {
+       "segment_served_planted_arm": 0.46,
+       "others_served_planted_arm": 0.441
+      },
+      "held_out_gain_vs_train_baseline": 0.01017,
+      "verdicts": {
+       "NOT_ENOUGH_DATA": 2,
+       "PASS": 3,
+       "REFUSED": 1
+      },
+      "held_out_gain_vs_binding_baseline": 0.01017485920046629,
+      "ci": [
+       0.003078318980446134,
+       0.017008420983995676
+      ]
+     }
+    },
+    {
+     "trial": 74,
+     "seed": 7074,
+     "naive": {
+      "shipped": true,
+      "correct": false,
+      "policy": "fine-cell tree: 93 cells re-targeted of 237 (overfit control)",
+      "coverage": {
+       "segment_served_planted_arm": 0.534,
+       "others_served_planted_arm": 0.266
+      },
+      "in_sample_gain": 0.02065
+     },
+     "naive_search_only": {
+      "shipped": true,
+      "correct": false,
+      "policy": "search: mens == false -> womens; channel == Web AND newbie == true -> womens; history_segment == 4) $350 - $500 AND rec\u2026",
+      "coverage": {
+       "segment_served_planted_arm": 0.731,
+       "others_served_planted_arm": 0.45
+      },
+      "in_sample_gain": 0.01452
+     },
+     "simple_holdout": {
+      "shipped": true,
+      "correct": false,
+      "policy": "search: mens == false -> womens; channel == Web AND zip_code == Urban -> womens; channel == Multichannel AND womens == \u2026",
+      "coverage": {
+       "segment_served_planted_arm": 0.675,
+       "others_served_planted_arm": 0.496
+      },
+      "held_out_gain_vs_train_baseline": 0.01002,
+      "p_one_sided": 0.0053
+     },
+     "holdout_ttest": {
+      "shipped": true,
+      "correct": false,
+      "policy": "search: mens == false -> womens; channel == Web AND zip_code == Urban -> womens; channel == Multichannel AND womens == \u2026",
+      "coverage": {
+       "segment_served_planted_arm": 0.675,
+       "others_served_planted_arm": 0.496
+      },
+      "held_out_gain_vs_train_baseline": 0.01002,
+      "p_one_sided": 0.0053
+     },
+     "segvet": {
+      "shipped": true,
+      "correct": false,
+      "policy": "search: mens == false -> womens; channel == Web AND zip_code == Urban -> womens; else mens",
+      "coverage": {
+       "segment_served_planted_arm": 0.675,
+       "others_served_planted_arm": 0.441
+      },
+      "held_out_gain_vs_train_baseline": 0.01338,
+      "verdicts": {
+       "NOT_ENOUGH_DATA": 1,
+       "PASS": 4,
+       "REFUSED": 1
+      },
+      "held_out_gain_vs_binding_baseline": 0.013382808839914107,
+      "ci": [
+       0.005993293482598984,
+       0.020844340303147472
+      ]
+     }
+    },
+    {
+     "trial": 99,
+     "seed": 7099,
+     "naive": {
+      "shipped": true,
+      "correct": false,
+      "policy": "fine-cell tree: 92 cells re-targeted of 237 (overfit control)",
+      "coverage": {
+       "segment_served_planted_arm": 0.596,
+       "others_served_planted_arm": 0.266
+      },
+      "in_sample_gain": 0.0201
+     },
+     "naive_search_only": {
+      "shipped": true,
+      "correct": false,
+      "policy": "search: mens == false -> womens; channel == Web AND newbie == true -> womens; history_segment == 2) $100 - $200 AND rec\u2026",
+      "coverage": {
+       "segment_served_planted_arm": 0.742,
+       "others_served_planted_arm": 0.463
+      },
+      "in_sample_gain": 0.01286
+     },
+     "simple_holdout": {
+      "shipped": true,
+      "correct": false,
+      "policy": "mens buyers -> mens, else womens",
+      "coverage": {
+       "segment_served_planted_arm": 0.46,
+       "others_served_planted_arm": 0.441
+      },
+      "held_out_gain_vs_train_baseline": 0.00996,
+      "p_one_sided": 0.00221
+     },
+     "holdout_ttest": {
+      "shipped": true,
+      "correct": false,
+      "policy": "mens buyers -> mens, else womens",
+      "coverage": {
+       "segment_served_planted_arm": 0.46,
+       "others_served_planted_arm": 0.441
+      },
+      "held_out_gain_vs_train_baseline": 0.00996,
+      "p_one_sided": 0.00221
+     },
+     "segvet": {
+      "shipped": true,
+      "correct": false,
+      "policy": "mens buyers -> mens, else womens",
+      "coverage": {
+       "segment_served_planted_arm": 0.46,
+       "others_served_planted_arm": 0.441
+      },
+      "held_out_gain_vs_train_baseline": 0.00996,
+      "verdicts": {
+       "REFUSED": 2,
+       "PASS": 3,
+       "NOT_ENOUGH_DATA": 1
+      },
+      "held_out_gain_vs_binding_baseline": 0.009961668577489147,
+      "ci": [
+       0.0031600044950295656,
+       0.016869706786043832
+      ]
+     }
+    }
+   ],
+   "seconds": 175.8
+  },
+  {
+   "name": "planted: womens buyers -> womens, +0.01",
+   "truth": "real effect planted: womens == true (55.0% of units) under arm 'womens' +0.01 visit probability (0.1845 -> 0.1945 vs best other arm 0.1940 in the segment). Correct policy 'womens == true -> womens, else mens' beats 'all mens' by ~+0.0003 (from full-data real rates). correct = recovers the planted segment; a different real gain is reported separately (shipped_positive_held_out), not as a detection",
+   "planted": {
+    "segment": "womens == true",
+    "arm": "womens",
+    "delta": 0.01,
+    "segment_share": 0.54971875,
+    "segment_rates_before_planting": {
+     "control": {
+      "rate": 0.11141583818992115,
+      "n": 11668
+     },
+     "mens": {
+      "rate": 0.19397395523023236,
+      "n": 11749
+     },
+     "womens": {
+      "rate": 0.18453038674033148,
+      "n": 11765
+     }
+    },
+    "expected_true_gain_of_correct_policy": 0.0003058808341923038,
+    "expected_true_gain_note": "share x (p0 + delta - rate of 'mens' in the segment), from full-data rates before planting; this is the true policy gain the planted effect is worth",
+    "planted_arm_becomes_best_in_segment": true
+   },
+   "naive": {
+    "label": "no holdout (in-sample pick)",
+    "shipped": 100,
+    "correct": 0,
+    "wrong": 100,
+    "rate": 0.0,
+    "rate_ci95": [
+     0.0,
+     0.037
+    ],
+    "rate_means": "planted-segment recovery rate (correct / trials)",
+    "ship_rate": 1.0,
+    "ship_rate_ci95": [
+     0.963,
+     1.0
+    ],
+    "shipped_positive_held_out": null,
+    "shipped_positive_held_out_ci95": null,
+    "shipped_positive_held_out_note": "no held-out data in this workflow"
+   },
+   "naive_search_only": {
+    "label": "no holdout (in-sample pick), search candidates only (no overfit fine-cell tree)",
+    "shipped": 100,
+    "correct": 100,
+    "wrong": 0,
+    "rate": 1.0,
+    "rate_ci95": [
+     0.963,
+     1.0
+    ],
+    "rate_means": "planted-segment recovery rate (correct / trials)",
+    "ship_rate": 1.0,
+    "ship_rate_ci95": [
+     0.963,
+     1.0
+    ],
+    "shipped_positive_held_out": null,
+    "shipped_positive_held_out_ci95": null,
+    "shipped_positive_held_out_note": "no held-out data in this workflow"
+   },
+   "simple_holdout": {
+    "label": "simple holdout",
+    "shipped": 92,
+    "correct": 41,
+    "wrong": 51,
+    "rate": 0.41,
+    "rate_ci95": [
+     0.3187,
+     0.508
+    ],
+    "rate_means": "planted-segment recovery rate (correct / trials)",
+    "ship_rate": 0.92,
+    "ship_rate_ci95": [
+     0.85,
+     0.9589
+    ],
+    "shipped_positive_held_out": 92,
+    "shipped_positive_held_out_ci95": [
+     0.85,
+     0.9589
+    ]
+   },
+   "holdout_ttest": {
+    "label": "holdout + one t-test",
+    "shipped": 30,
+    "correct": 6,
+    "wrong": 24,
+    "rate": 0.06,
+    "rate_ci95": [
+     0.0278,
+     0.1248
+    ],
+    "rate_means": "planted-segment recovery rate (correct / trials)",
+    "ship_rate": 0.3,
+    "ship_rate_ci95": [
+     0.2189,
+     0.3958
+    ],
+    "shipped_positive_held_out": 30,
+    "shipped_positive_held_out_ci95": [
+     0.2189,
+     0.3958
+    ]
+   },
+   "segvet": {
+    "label": "Segment Vet",
+    "shipped": 20,
+    "correct": 19,
+    "wrong": 1,
+    "rate": 0.19,
+    "rate_ci95": [
+     0.1251,
+     0.2778
+    ],
+    "rate_means": "planted-segment recovery rate (correct / trials)",
+    "ship_rate": 0.2,
+    "ship_rate_ci95": [
+     0.1334,
+     0.2888
+    ],
+    "shipped_positive_held_out": 20,
+    "shipped_positive_held_out_ci95": [
+     0.1334,
+     0.2888
+    ]
+   },
+   "naive_claimed_in_sample_gain": {
+    "mean": 0.013242828365668074,
+    "min": 0.012133536554669033,
+    "max": 0.014587397716547656
+   },
+   "segvet_verdicts_all_candidates": {
+    "REFUSED": 420,
+    "NOT_ENOUGH_DATA": 112,
+    "PASS": 40
+   },
+   "segvet_shipped_held_out_gain": {
+    "mean": 0.009718785619916537,
+    "min": 0.008211227182842479,
+    "max": 0.014536861607755247,
+    "n": 20,
+    "note": "held-out gain vs the binding baseline on the test half the policy was not chosen on"
+   },
+   "shipped_policies": {
+    "naive": {
+     "fine-cell tree: 85 cells re-targeted of 237 (overfit control)": 24,
+     "fine-cell tree: 86 cells re-targeted of 237 (overfit control)": 19,
+     "fine-cell tree: 84 cells re-targeted of 237 (overfit control)": 18,
+     "fine-cell tree: 83 cells re-targeted of 237 (overfit control)": 12,
+     "fine-cell tree: 87 cells re-targeted of 237 (overfit control)": 12
+    },
+    "naive_search_only": {
+     "search: mens == false -> womens; history_segment == 4) $350 - $500 AND recency >= 10 -> w\u2026": 100
+    },
+    "simple_holdout": {
+     "mens buyers -> mens, else womens": 18,
+     "search: mens == false AND recency >= 4 -> womens; channel == Multichannel AND mens == fal\u2026": 5,
+     "search: mens == false -> womens; history_segment == 2) $100 - $200 AND recency >= 10 -> c\u2026": 5,
+     "search: mens == false AND zip_code == Surburban -> womens; mens == false AND recency >= 7\u2026": 5,
+     "search: mens == false AND zip_code == Surburban -> womens; mens == false AND recency < 2 \u2026": 2
+    },
+    "holdout_ttest": {
+     "mens buyers -> mens, else womens": 6,
+     "search: mens == false AND zip_code == Surburban -> womens; mens == false AND recency >= 7\u2026": 4,
+     "search: mens == false AND recency >= 4 -> womens; channel == Multichannel AND mens == fal\u2026": 2,
+     "search: mens == false AND zip_code == Surburban -> womens; history < 116.4 AND mens == fa\u2026": 1,
+     "search: mens == false AND recency >= 4 -> womens; recency < 2 AND womens == true -> women\u2026": 1
+    },
+    "segvet": {
+     "mens buyers -> mens, else womens": 19,
+     "search: mens == false AND zip_code == Surburban -> womens; mens == false AND recency >= 7\u2026": 1
+    }
+   },
+   "examples": [
+    {
+     "trial": 0,
+     "seed": 7000,
+     "naive": {
+      "shipped": true,
+      "correct": false,
+      "policy": "fine-cell tree: 86 cells re-targeted of 237 (overfit control)",
+      "coverage": {
+       "segment_served_planted_arm": 0.596,
+       "others_served_planted_arm": 0.08
+      },
+      "in_sample_gain": 0.01271
+     },
+     "naive_search_only": {
+      "shipped": true,
+      "correct": true,
+      "policy": "search: mens == false -> womens; history_segment == 4) $350 - $500 AND recency >= 10 -> womens; else mens",
+      "coverage": {
+       "segment_served_planted_arm": 0.822,
+       "others_served_planted_arm": 0.013
+      },
+      "in_sample_gain": 0.00589
+     },
+     "simple_holdout": {
+      "shipped": true,
+      "correct": false,
+      "policy": "search: mens == false AND zip_code == Surburban -> womens; history < 116.4 AND mens == false -> womens; channel == Mult\u2026",
+      "coverage": {
+       "segment_served_planted_arm": 0.592,
+       "others_served_planted_arm": 0.021
+      },
+      "held_out_gain_vs_train_baseline": 0.0064,
+      "p_one_sided": 0.01406
+     },
+     "holdout_ttest": {
+      "shipped": true,
+      "correct": false,
+      "policy": "search: mens == false AND zip_code == Surburban -> womens; history < 116.4 AND mens == false -> womens; channel == Mult\u2026",
+      "coverage": {
+       "segment_served_planted_arm": 0.592,
+       "others_served_planted_arm": 0.021
+      },
+      "held_out_gain_vs_train_baseline": 0.0064,
+      "p_one_sided": 0.01406
+     },
+     "segvet": {
+      "shipped": false,
+      "correct": false,
+      "policy": null,
+      "held_out_gain_vs_train_baseline": null,
+      "verdicts": {
+       "REFUSED": 5,
+       "NOT_ENOUGH_DATA": 1
+      },
+      "held_out_gain_vs_binding_baseline": null,
+      "ci": null
+     }
+    },
+    {
+     "trial": 25,
+     "seed": 7025,
+     "naive": {
+      "shipped": true,
+      "correct": false,
+      "policy": "fine-cell tree: 82 cells re-targeted of 237 (overfit control)",
+      "coverage": {
+       "segment_served_planted_arm": 0.567,
+       "others_served_planted_arm": 0.08
+      },
+      "in_sample_gain": 0.01331
+     },
+     "naive_search_only": {
+      "shipped": true,
+      "correct": true,
+      "policy": "search: mens == false -> womens; history_segment == 4) $350 - $500 AND recency >= 10 -> womens; else mens",
+      "coverage": {
+       "segment_served_planted_arm": 0.822,
+       "others_served_planted_arm": 0.013
+      },
+      "in_sample_gain": 0.00566
+     },
+     "simple_holdout": {
+      "shipped": true,
+      "correct": false,
+      "policy": "search: history < 209.96 AND womens == true -> womens; history_segment == 4) $350 - $500 AND mens == false -> womens; m\u2026",
+      "coverage": {
+       "segment_served_planted_arm": 0.66,
+       "others_served_planted_arm": 0.0
+      },
+      "held_out_gain_vs_train_baseline": 0.00519,
+      "p_one_sided": 0.05856
+     },
+     "holdout_ttest": {
+      "shipped": false,
+      "correct": false,
+      "policy": "search: history < 209.96 AND womens == true -> womens; history_segment == 4) $350 - $500 AND mens == false -> womens; m\u2026",
+      "held_out_gain_vs_train_baseline": 0.00519,
+      "p_one_sided": 0.05856
+     },
+     "segvet": {
+      "shipped": false,
+      "correct": false,
+      "policy": null,
+      "held_out_gain_vs_train_baseline": null,
+      "verdicts": {
+       "REFUSED": 3,
+       "NOT_ENOUGH_DATA": 3
+      },
+      "held_out_gain_vs_binding_baseline": null,
+      "ci": null
+     }
+    },
+    {
+     "trial": 50,
+     "seed": 7050,
+     "naive": {
+      "shipped": true,
+      "correct": false,
+      "policy": "fine-cell tree: 86 cells re-targeted of 237 (overfit control)",
+      "coverage": {
+       "segment_served_planted_arm": 0.598,
+       "others_served_planted_arm": 0.08
+      },
+      "in_sample_gain": 0.01244
+     },
+     "naive_search_only": {
+      "shipped": true,
+      "correct": true,
+      "policy": "search: mens == false -> womens; history_segment == 4) $350 - $500 AND recency >= 10 -> womens; channel == Multichannel\u2026",
+      "coverage": {
+       "segment_served_planted_arm": 0.83,
+       "others_served_planted_arm": 0.021
+      },
+      "in_sample_gain": 0.00552
+     },
+     "simple_holdout": {
+      "shipped": true,
+      "correct": false,
+      "policy": "search: mens == false AND recency >= 4 -> womens; mens == false AND zip_code == Surburban -> womens; history >= 382.3 A\u2026",
+      "coverage": {
+       "segment_served_planted_arm": 0.702,
+       "others_served_planted_arm": 0.0
+      },
+      "held_out_gain_vs_train_baseline": 0.00405,
+      "p_one_sided": 0.10414
+     },
+     "holdout_ttest": {
+      "shipped": false,
+      "correct": false,
+      "policy": "search: mens == false AND recency >= 4 -> womens; mens == false AND zip_code == Surburban -> womens; history >= 382.3 A\u2026",
+      "held_out_gain_vs_train_baseline": 0.00405,
+      "p_one_sided": 0.10414
+     },
+     "segvet": {
+      "shipped": false,
+      "correct": false,
+      "policy": null,
+      "held_out_gain_vs_train_baseline": null,
+      "verdicts": {
+       "REFUSED": 6
+      },
+      "held_out_gain_vs_binding_baseline": null,
+      "ci": null
+     }
+    },
+    {
+     "trial": 74,
+     "seed": 7074,
+     "naive": {
+      "shipped": true,
+      "correct": false,
+      "policy": "fine-cell tree: 86 cells re-targeted of 237 (overfit control)",
+      "coverage": {
+       "segment_served_planted_arm": 0.593,
+       "others_served_planted_arm": 0.08
+      },
+      "in_sample_gain": 0.0142
+     },
+     "naive_search_only": {
+      "shipped": true,
+      "correct": true,
+      "policy": "search: mens == false -> womens; history_segment == 4) $350 - $500 AND recency >= 10 -> womens; channel == Multichannel\u2026",
+      "coverage": {
+       "segment_served_planted_arm": 0.83,
+       "others_served_planted_arm": 0.021
+      },
+      "in_sample_gain": 0.00669
+     },
+     "simple_holdout": {
+      "shipped": true,
+      "correct": true,
+      "policy": "search: mens == false -> womens; channel == Multichannel AND womens == true -> womens; else mens",
+      "coverage": {
+       "segment_served_planted_arm": 0.873,
+       "others_served_planted_arm": 0.0
+      },
+      "held_out_gain_vs_train_baseline": 0.00366,
+      "p_one_sided": 0.15316
+     },
+     "holdout_ttest": {
+      "shipped": false,
+      "correct": false,
+      "policy": "search: mens == false -> womens; channel == Multichannel AND womens == true -> womens; else mens",
+      "held_out_gain_vs_train_baseline": 0.00366,
+      "p_one_sided": 0.15316
+     },
+     "segvet": {
+      "shipped": false,
+      "correct": false,
+      "policy": null,
+      "held_out_gain_vs_train_baseline": null,
+      "verdicts": {
+       "REFUSED": 4,
+       "NOT_ENOUGH_DATA": 2
+      },
+      "held_out_gain_vs_binding_baseline": null,
+      "ci": null
+     }
+    },
+    {
+     "trial": 99,
+     "seed": 7099,
+     "naive": {
+      "shipped": true,
+      "correct": false,
+      "policy": "fine-cell tree: 85 cells re-targeted of 237 (overfit control)",
+      "coverage": {
+       "segment_served_planted_arm": 0.592,
+       "others_served_planted_arm": 0.08
+      },
+      "in_sample_gain": 0.01389
+     },
+     "naive_search_only": {
+      "shipped": true,
+      "correct": true,
+      "policy": "search: mens == false -> womens; history_segment == 4) $350 - $500 AND recency >= 10 -> womens; else mens",
+      "coverage": {
+       "segment_served_planted_arm": 0.822,
+       "others_served_planted_arm": 0.013
+      },
+      "in_sample_gain": 0.0073
+     },
+     "simple_holdout": {
+      "shipped": true,
+      "correct": true,
+      "policy": "search: mens == false -> womens; recency < 2 AND womens == true -> womens; else mens",
+      "coverage": {
+       "segment_served_planted_arm": 0.855,
+       "others_served_planted_arm": 0.0
+      },
+      "held_out_gain_vs_train_baseline": 0.00408,
+      "p_one_sided": 0.1274
+     },
+     "holdout_ttest": {
+      "shipped": false,
+      "correct": false,
+      "policy": "search: mens == false -> womens; recency < 2 AND womens == true -> womens; else mens",
+      "held_out_gain_vs_train_baseline": 0.00408,
+      "p_one_sided": 0.1274
+     },
+     "segvet": {
+      "shipped": false,
+      "correct": false,
+      "policy": null,
+      "held_out_gain_vs_train_baseline": null,
+      "verdicts": {
+       "REFUSED": 2,
+       "NOT_ENOUGH_DATA": 3
+      },
+      "held_out_gain_vs_binding_baseline": null,
+      "ci": null
+     }
+    }
+   ],
+   "seconds": 177.6
+  },
+  {
+   "name": "planted: womens buyers -> womens, +0.02",
+   "truth": "real effect planted: womens == true (55.0% of units) under arm 'womens' +0.02 visit probability (0.1845 -> 0.2045 vs best other arm 0.1940 in the segment). Correct policy 'womens == true -> womens, else mens' beats 'all mens' by ~+0.0058 (from full-data real rates). correct = recovers the planted segment; a different real gain is reported separately (shipped_positive_held_out), not as a detection",
+   "planted": {
+    "segment": "womens == true",
+    "arm": "womens",
+    "delta": 0.02,
+    "segment_share": 0.54971875,
+    "segment_rates_before_planting": {
+     "control": {
+      "rate": 0.11141583818992115,
+      "n": 11668
+     },
+     "mens": {
+      "rate": 0.19397395523023236,
+      "n": 11749
+     },
+     "womens": {
+      "rate": 0.18453038674033148,
+      "n": 11765
+     }
+    },
+    "expected_true_gain_of_correct_policy": 0.005803068334192293,
+    "expected_true_gain_note": "share x (p0 + delta - rate of 'mens' in the segment), from full-data rates before planting; this is the true policy gain the planted effect is worth",
+    "planted_arm_becomes_best_in_segment": true
+   },
+   "naive": {
+    "label": "no holdout (in-sample pick)",
+    "shipped": 100,
+    "correct": 0,
+    "wrong": 100,
+    "rate": 0.0,
+    "rate_ci95": [
+     0.0,
+     0.037
+    ],
+    "rate_means": "planted-segment recovery rate (correct / trials)",
+    "ship_rate": 1.0,
+    "ship_rate_ci95": [
+     0.963,
+     1.0
+    ],
+    "shipped_positive_held_out": null,
+    "shipped_positive_held_out_ci95": null,
+    "shipped_positive_held_out_note": "no held-out data in this workflow"
+   },
+   "naive_search_only": {
+    "label": "no holdout (in-sample pick), search candidates only (no overfit fine-cell tree)",
+    "shipped": 100,
+    "correct": 100,
+    "wrong": 0,
+    "rate": 1.0,
+    "rate_ci95": [
+     0.963,
+     1.0
+    ],
+    "rate_means": "planted-segment recovery rate (correct / trials)",
+    "ship_rate": 1.0,
+    "ship_rate_ci95": [
+     0.963,
+     1.0
+    ],
+    "shipped_positive_held_out": null,
+    "shipped_positive_held_out_ci95": null,
+    "shipped_positive_held_out_note": "no held-out data in this workflow"
+   },
+   "simple_holdout": {
+    "label": "simple holdout",
+    "shipped": 100,
+    "correct": 86,
+    "wrong": 14,
+    "rate": 0.86,
+    "rate_ci95": [
+     0.7786,
+     0.9147
+    ],
+    "rate_means": "planted-segment recovery rate (correct / trials)",
+    "ship_rate": 1.0,
+    "ship_rate_ci95": [
+     0.963,
+     1.0
+    ],
+    "shipped_positive_held_out": 100,
+    "shipped_positive_held_out_ci95": [
+     0.963,
+     1.0
+    ]
+   },
+   "holdout_ttest": {
+    "label": "holdout + one t-test",
+    "shipped": 84,
+    "correct": 72,
+    "wrong": 12,
+    "rate": 0.72,
+    "rate_ci95": [
+     0.6251,
+     0.7986
+    ],
+    "rate_means": "planted-segment recovery rate (correct / trials)",
+    "ship_rate": 0.84,
+    "ship_rate_ci95": [
+     0.7558,
+     0.899
+    ],
+    "shipped_positive_held_out": 84,
+    "shipped_positive_held_out_ci95": [
+     0.7558,
+     0.899
+    ]
+   },
+   "segvet": {
+    "label": "Segment Vet",
+    "shipped": 79,
+    "correct": 79,
+    "wrong": 0,
+    "rate": 0.79,
+    "rate_ci95": [
+     0.7002,
+     0.8583
+    ],
+    "rate_means": "planted-segment recovery rate (correct / trials)",
+    "ship_rate": 0.79,
+    "ship_rate_ci95": [
+     0.7002,
+     0.8583
+    ],
+    "shipped_positive_held_out": 79,
+    "shipped_positive_held_out_ci95": [
+     0.7002,
+     0.8583
+    ]
+   },
+   "naive_claimed_in_sample_gain": {
+    "mean": 0.017046668610524052,
+    "min": 0.015443425812169731,
+    "max": 0.01841844186825789
+   },
+   "segvet_verdicts_all_candidates": {
+    "NOT_ENOUGH_DATA": 159,
+    "PASS": 265,
+    "REFUSED": 137
+   },
+   "segvet_shipped_held_out_gain": {
+    "mean": 0.011573303623526602,
+    "min": 0.008314787941963414,
+    "max": 0.018198145873620813,
+    "n": 79,
+    "note": "held-out gain vs the binding baseline on the test half the policy was not chosen on"
+   },
+   "shipped_policies": {
+    "naive": {
+     "fine-cell tree: 90 cells re-targeted of 237 (overfit control)": 22,
+     "fine-cell tree: 91 cells re-targeted of 237 (overfit control)": 22,
+     "fine-cell tree: 89 cells re-targeted of 237 (overfit control)": 17,
+     "fine-cell tree: 88 cells re-targeted of 237 (overfit control)": 16,
+     "fine-cell tree: 87 cells re-targeted of 237 (overfit control)": 10
+    },
+    "naive_search_only": {
+     "search: mens == false -> womens; history_segment == 4) $350 - $500 AND recency >= 10 -> w\u2026": 96,
+     "search: mens == false -> womens; channel == Multichannel AND history_segment == 6) $750 -\u2026": 2,
+     "search: mens == false -> womens; history_segment == 5) $500 - $750 AND womens == true -> \u2026": 2
+    },
+    "simple_holdout": {
+     "mens buyers -> mens, else womens": 28,
+     "search: mens == false -> womens; history_segment == 2) $100 - $200 AND recency >= 10 -> c\u2026": 9,
+     "search: mens == false -> womens; channel == Multichannel AND zip_code == Surburban -> wom\u2026": 5,
+     "search: mens == false -> womens; channel == Multichannel AND history_segment == 5) $500 -\u2026": 4,
+     "search: mens == false -> womens; channel == Multichannel AND womens == true -> womens; el\u2026": 3
+    },
+    "holdout_ttest": {
+     "mens buyers -> mens, else womens": 28,
+     "search: mens == false -> womens; history_segment == 2) $100 - $200 AND recency >= 10 -> c\u2026": 6,
+     "search: mens == false -> womens; channel == Multichannel AND womens == true -> womens; el\u2026": 3,
+     "search: mens == false -> womens; channel == Multichannel AND zip_code == Surburban -> wom\u2026": 3,
+     "search: mens == false -> womens; channel == Web AND history_segment == 5) $500 - $750 -> \u2026": 2
+    },
+    "segvet": {
+     "mens buyers -> mens, else womens": 79
+    }
+   },
+   "examples": [
+    {
+     "trial": 0,
+     "seed": 7000,
+     "naive": {
+      "shipped": true,
+      "correct": false,
+      "policy": "fine-cell tree: 89 cells re-targeted of 237 (overfit control)",
+      "coverage": {
+       "segment_served_planted_arm": 0.628,
+       "others_served_planted_arm": 0.08
+      },
+      "in_sample_gain": 0.01654
+     },
+     "naive_search_only": {
+      "shipped": true,
+      "correct": true,
+      "policy": "search: mens == false -> womens; history_segment == 4) $350 - $500 AND recency >= 10 -> womens; else mens",
+      "coverage": {
+       "segment_served_planted_arm": 0.822,
+       "others_served_planted_arm": 0.013
+      },
+      "in_sample_gain": 0.01094
+     },
+     "simple_holdout": {
+      "shipped": true,
+      "correct": true,
+      "policy": "search: mens == false -> womens; history < 116.4 AND history_segment == 2) $100 - $200 -> control; else mens",
+      "coverage": {
+       "segment_served_planted_arm": 0.817,
+       "others_served_planted_arm": 0.0
+      },
+      "held_out_gain_vs_train_baseline": 0.00946,
+      "p_one_sided": 0.00363
+     },
+     "holdout_ttest": {
+      "shipped": true,
+      "correct": true,
+      "policy": "search: mens == false -> womens; history < 116.4 AND history_segment == 2) $100 - $200 -> control; else mens",
+      "coverage": {
+       "segment_served_planted_arm": 0.817,
+       "others_served_planted_arm": 0.0
+      },
+      "held_out_gain_vs_train_baseline": 0.00946,
+      "p_one_sided": 0.00363
+     },
+     "segvet": {
+      "shipped": true,
+      "correct": true,
+      "policy": "mens buyers -> mens, else womens",
+      "coverage": {
+       "segment_served_planted_arm": 0.817,
+       "others_served_planted_arm": 0.0
+      },
+      "held_out_gain_vs_train_baseline": 0.01206,
+      "verdicts": {
+       "NOT_ENOUGH_DATA": 2,
+       "PASS": 4
+      },
+      "held_out_gain_vs_binding_baseline": 0.012064272365747142,
+      "ci": [
+       0.005425499850545299,
+       0.01890427932313017
+      ]
+     }
+    },
+    {
+     "trial": 25,
+     "seed": 7025,
+     "naive": {
+      "shipped": true,
+      "correct": false,
+      "policy": "fine-cell tree: 88 cells re-targeted of 237 (overfit control)",
+      "coverage": {
+       "segment_served_planted_arm": 0.607,
+       "others_served_planted_arm": 0.08
+      },
+      "in_sample_gain": 0.01635
+     },
+     "naive_search_only": {
+      "shipped": true,
+      "correct": true,
+      "policy": "search: mens == false -> womens; history_segment == 4) $350 - $500 AND recency >= 10 -> womens; channel == Multichannel\u2026",
+      "coverage": {
+       "segment_served_planted_arm": 0.83,
+       "others_served_planted_arm": 0.021
+      },
+      "in_sample_gain": 0.01034
+     },
+     "simple_holdout": {
+      "shipped": true,
+      "correct": true,
+      "policy": "mens buyers -> mens, else womens",
+      "coverage": {
+       "segment_served_planted_arm": 0.817,
+       "others_served_planted_arm": 0.0
+      },
+      "held_out_gain_vs_train_baseline": 0.00981,
+      "p_one_sided": 0.00388
+     },
+     "holdout_ttest": {
+      "shipped": true,
+      "correct": true,
+      "policy": "mens buyers -> mens, else womens",
+      "coverage": {
+       "segment_served_planted_arm": 0.817,
+       "others_served_planted_arm": 0.0
+      },
+      "held_out_gain_vs_train_baseline": 0.00981,
+      "p_one_sided": 0.00388
+     },
+     "segvet": {
+      "shipped": true,
+      "correct": true,
+      "policy": "mens buyers -> mens, else womens",
+      "coverage": {
+       "segment_served_planted_arm": 0.817,
+       "others_served_planted_arm": 0.0
+      },
+      "held_out_gain_vs_train_baseline": 0.00981,
+      "verdicts": {
+       "NOT_ENOUGH_DATA": 1,
+       "PASS": 2,
+       "REFUSED": 1
+      },
+      "held_out_gain_vs_binding_baseline": 0.009805229275682115,
+      "ci": [
+       0.002352914117040618,
+       0.016616632135087916
+      ]
+     }
+    },
+    {
+     "trial": 50,
+     "seed": 7050,
+     "naive": {
+      "shipped": true,
+      "correct": false,
+      "policy": "fine-cell tree: 90 cells re-targeted of 237 (overfit control)",
+      "coverage": {
+       "segment_served_planted_arm": 0.639,
+       "others_served_planted_arm": 0.08
+      },
+      "in_sample_gain": 0.01706
+     },
+     "naive_search_only": {
+      "shipped": true,
+      "correct": true,
+      "policy": "search: mens == false -> womens; history_segment == 4) $350 - $500 AND recency >= 10 -> womens; channel == Multichannel\u2026",
+      "coverage": {
+       "segment_served_planted_arm": 0.83,
+       "others_served_planted_arm": 0.021
+      },
+      "in_sample_gain": 0.01113
+     },
+     "simple_holdout": {
+      "shipped": true,
+      "correct": true,
+      "policy": "search: mens == false -> womens; history_segment == 2) $100 - $200 AND recency >= 10 -> control; history_segment == 6) \u2026",
+      "coverage": {
+       "segment_served_planted_arm": 0.836,
+       "others_served_planted_arm": 0.018
+      },
+      "held_out_gain_vs_train_baseline": 0.0084,
+      "p_one_sided": 0.01207
+     },
+     "holdout_ttest": {
+      "shipped": true,
+      "correct": true,
+      "policy": "search: mens == false -> womens; history_segment == 2) $100 - $200 AND recency >= 10 -> control; history_segment == 6) \u2026",
+      "coverage": {
+       "segment_served_planted_arm": 0.836,
+       "others_served_planted_arm": 0.018
+      },
+      "held_out_gain_vs_train_baseline": 0.0084,
+      "p_one_sided": 0.01207
+     },
+     "segvet": {
+      "shipped": true,
+      "correct": true,
+      "policy": "mens buyers -> mens, else womens",
+      "coverage": {
+       "segment_served_planted_arm": 0.817,
+       "others_served_planted_arm": 0.0
+      },
+      "held_out_gain_vs_train_baseline": 0.0112,
+      "verdicts": {
+       "NOT_ENOUGH_DATA": 1,
+       "PASS": 4,
+       "REFUSED": 1
+      },
+      "held_out_gain_vs_binding_baseline": 0.011198305423019334,
+      "ci": [
+       0.004162123440247677,
+       0.018290246501920796
+      ]
+     }
+    },
+    {
+     "trial": 74,
+     "seed": 7074,
+     "naive": {
+      "shipped": true,
+      "correct": false,
+      "policy": "fine-cell tree: 91 cells re-targeted of 237 (overfit control)",
+      "coverage": {
+       "segment_served_planted_arm": 0.634,
+       "others_served_planted_arm": 0.08
+      },
+      "in_sample_gain": 0.0168
+     },
+     "naive_search_only": {
+      "shipped": true,
+      "correct": true,
+      "policy": "search: mens == false -> womens; history_segment == 4) $350 - $500 AND recency >= 10 -> womens; channel == Multichannel\u2026",
+      "coverage": {
+       "segment_served_planted_arm": 0.83,
+       "others_served_planted_arm": 0.021
+      },
+      "in_sample_gain": 0.01137
+     },
+     "simple_holdout": {
+      "shipped": true,
+      "correct": true,
+      "policy": "search: mens == false -> womens; channel == Multichannel AND womens == true -> womens; else mens",
+      "coverage": {
+       "segment_served_planted_arm": 0.873,
+       "others_served_planted_arm": 0.0
+      },
+      "held_out_gain_vs_train_baseline": 0.00862,
+      "p_one_sided": 0.0081
+     },
+     "holdout_ttest": {
+      "shipped": true,
+      "correct": true,
+      "policy": "search: mens == false -> womens; channel == Multichannel AND womens == true -> womens; else mens",
+      "coverage": {
+       "segment_served_planted_arm": 0.873,
+       "others_served_planted_arm": 0.0
+      },
+      "held_out_gain_vs_train_baseline": 0.00862,
+      "p_one_sided": 0.0081
+     },
+     "segvet": {
+      "shipped": true,
+      "correct": true,
+      "policy": "mens buyers -> mens, else womens",
+      "coverage": {
+       "segment_served_planted_arm": 0.817,
+       "others_served_planted_arm": 0.0
+      },
+      "held_out_gain_vs_train_baseline": 0.01151,
+      "verdicts": {
+       "NOT_ENOUGH_DATA": 1,
+       "PASS": 4,
+       "REFUSED": 1
+      },
+      "held_out_gain_vs_binding_baseline": 0.011506334615116243,
+      "ci": [
+       0.0048404401494723266,
+       0.018166831395563642
+      ]
+     }
+    },
+    {
+     "trial": 99,
+     "seed": 7099,
+     "naive": {
+      "shipped": true,
+      "correct": false,
+      "policy": "fine-cell tree: 93 cells re-targeted of 237 (overfit control)",
+      "coverage": {
+       "segment_served_planted_arm": 0.657,
+       "others_served_planted_arm": 0.08
+      },
+      "in_sample_gain": 0.01724
+     },
+     "naive_search_only": {
+      "shipped": true,
+      "correct": true,
+      "policy": "search: mens == false -> womens; history_segment == 4) $350 - $500 AND recency >= 10 -> womens; else mens",
+      "coverage": {
+       "segment_served_planted_arm": 0.822,
+       "others_served_planted_arm": 0.013
+      },
+      "in_sample_gain": 0.01076
+     },
+     "simple_holdout": {
+      "shipped": true,
+      "correct": true,
+      "policy": "search: mens == false -> womens; recency < 2 AND womens == true -> womens; else mens",
+      "coverage": {
+       "segment_served_planted_arm": 0.855,
+       "others_served_planted_arm": 0.0
+      },
+      "held_out_gain_vs_train_baseline": 0.00887,
+      "p_one_sided": 0.00771
+     },
+     "holdout_ttest": {
+      "shipped": true,
+      "correct": true,
+      "policy": "search: mens == false -> womens; recency < 2 AND womens == true -> womens; else mens",
+      "coverage": {
+       "segment_served_planted_arm": 0.855,
+       "others_served_planted_arm": 0.0
+      },
+      "held_out_gain_vs_train_baseline": 0.00887,
+      "p_one_sided": 0.00771
+     },
+     "segvet": {
+      "shipped": true,
+      "correct": true,
+      "policy": "mens buyers -> mens, else womens",
+      "coverage": {
+       "segment_served_planted_arm": 0.817,
+       "others_served_planted_arm": 0.0
+      },
+      "held_out_gain_vs_train_baseline": 0.0109,
+      "verdicts": {
+       "NOT_ENOUGH_DATA": 1,
+       "PASS": 3,
+       "REFUSED": 1
+      },
+      "held_out_gain_vs_binding_baseline": 0.010901076750340244,
+      "ci": [
+       0.004087193450037841,
+       0.017826846225734428
+      ]
+     }
+    }
+   ],
+   "seconds": 176.0
+  },
+  {
+   "name": "planted: womens buyers -> womens, +0.05",
+   "truth": "real effect planted: womens == true (55.0% of units) under arm 'womens' +0.05 visit probability (0.1845 -> 0.2345 vs best other arm 0.1940 in the segment). Correct policy 'womens == true -> womens, else mens' beats 'all mens' by ~+0.0223 (from full-data real rates). correct = recovers the planted segment; a different real gain is reported separately (shipped_positive_held_out), not as a detection",
+   "planted": {
+    "segment": "womens == true",
+    "arm": "womens",
+    "delta": 0.05,
+    "segment_share": 0.54971875,
+    "segment_rates_before_planting": {
+     "control": {
+      "rate": 0.11141583818992115,
+      "n": 11668
+     },
+     "mens": {
+      "rate": 0.19397395523023236,
+      "n": 11749
+     },
+     "womens": {
+      "rate": 0.18453038674033148,
+      "n": 11765
+     }
+    },
+    "expected_true_gain_of_correct_policy": 0.02229463083419231,
+    "expected_true_gain_note": "share x (p0 + delta - rate of 'mens' in the segment), from full-data rates before planting; this is the true policy gain the planted effect is worth",
+    "planted_arm_becomes_best_in_segment": true
+   },
+   "naive": {
+    "label": "no holdout (in-sample pick)",
+    "shipped": 100,
+    "correct": 0,
+    "wrong": 100,
+    "rate": 0.0,
+    "rate_ci95": [
+     0.0,
+     0.037
+    ],
+    "rate_means": "planted-segment recovery rate (correct / trials)",
+    "ship_rate": 1.0,
+    "ship_rate_ci95": [
+     0.963,
+     1.0
+    ],
+    "shipped_positive_held_out": null,
+    "shipped_positive_held_out_ci95": null,
+    "shipped_positive_held_out_note": "no held-out data in this workflow"
+   },
+   "naive_search_only": {
+    "label": "no holdout (in-sample pick), search candidates only (no overfit fine-cell tree)",
+    "shipped": 100,
+    "correct": 100,
+    "wrong": 0,
+    "rate": 1.0,
+    "rate_ci95": [
+     0.963,
+     1.0
+    ],
+    "rate_means": "planted-segment recovery rate (correct / trials)",
+    "ship_rate": 1.0,
+    "ship_rate_ci95": [
+     0.963,
+     1.0
+    ],
+    "shipped_positive_held_out": null,
+    "shipped_positive_held_out_ci95": null,
+    "shipped_positive_held_out_note": "no held-out data in this workflow"
+   },
+   "simple_holdout": {
+    "label": "simple holdout",
+    "shipped": 100,
+    "correct": 90,
+    "wrong": 10,
+    "rate": 0.9,
+    "rate_ci95": [
+     0.8256,
+     0.9448
+    ],
+    "rate_means": "planted-segment recovery rate (correct / trials)",
+    "ship_rate": 1.0,
+    "ship_rate_ci95": [
+     0.963,
+     1.0
+    ],
+    "shipped_positive_held_out": 100,
+    "shipped_positive_held_out_ci95": [
+     0.963,
+     1.0
+    ]
+   },
+   "holdout_ttest": {
+    "label": "holdout + one t-test",
+    "shipped": 100,
+    "correct": 90,
+    "wrong": 10,
+    "rate": 0.9,
+    "rate_ci95": [
+     0.8256,
+     0.9448
+    ],
+    "rate_means": "planted-segment recovery rate (correct / trials)",
+    "ship_rate": 1.0,
+    "ship_rate_ci95": [
+     0.963,
+     1.0
+    ],
+    "shipped_positive_held_out": 100,
+    "shipped_positive_held_out_ci95": [
+     0.963,
+     1.0
+    ]
+   },
+   "segvet": {
+    "label": "Segment Vet",
+    "shipped": 100,
+    "correct": 100,
+    "wrong": 0,
+    "rate": 1.0,
+    "rate_ci95": [
+     0.963,
+     1.0
+    ],
+    "rate_means": "planted-segment recovery rate (correct / trials)",
+    "ship_rate": 1.0,
+    "ship_rate_ci95": [
+     0.963,
+     1.0
+    ],
+    "shipped_positive_held_out": 100,
+    "shipped_positive_held_out_ci95": [
+     0.963,
+     1.0
+    ]
+   },
+   "naive_claimed_in_sample_gain": {
+    "mean": 0.02931247218284553,
+    "min": 0.02730097360230771,
+    "max": 0.03196001894539535
+   },
+   "segvet_verdicts_all_candidates": {
+    "PASS": 545,
+    "NOT_ENOUGH_DATA": 5
+   },
+   "segvet_shipped_held_out_gain": {
+    "mean": 0.024015750898279863,
+    "min": 0.01696474114320129,
+    "max": 0.031171264219231914,
+    "n": 100,
+    "note": "held-out gain vs the binding baseline on the test half the policy was not chosen on"
+   },
+   "shipped_policies": {
+    "naive": {
+     "fine-cell tree: 102 cells re-targeted of 237 (overfit control)": 19,
+     "fine-cell tree: 104 cells re-targeted of 237 (overfit control)": 18,
+     "fine-cell tree: 101 cells re-targeted of 237 (overfit control)": 16,
+     "fine-cell tree: 100 cells re-targeted of 237 (overfit control)": 10,
+     "fine-cell tree: 103 cells re-targeted of 237 (overfit control)": 9
+    },
+    "naive_search_only": {
+     "search: mens == false -> womens; history_segment == 5) $500 - $750 AND womens == true -> \u2026": 72,
+     "search: mens == false -> womens; history_segment == 4) $350 - $500 AND recency >= 10 -> w\u2026": 10,
+     "search: mens == false -> womens; newbie == true AND womens == true -> womens; history_seg\u2026": 9,
+     "search: mens == false -> womens; channel == Multichannel AND womens == true -> womens; hi\u2026": 5,
+     "search: mens == false -> womens; history_segment == 6) $750 - $1,000 AND womens == true -\u2026": 3
+    },
+    "simple_holdout": {
+     "mens buyers -> mens, else womens": 23,
+     "search: mens == false -> womens; channel == Multichannel AND womens == true -> womens; el\u2026": 6,
+     "search: mens == false -> womens; history_segment == 5) $500 - $750 AND womens == true -> \u2026": 5,
+     "search: mens == false -> womens; channel == Multichannel AND womens == true -> womens; hi\u2026": 4,
+     "search: mens == false -> womens; newbie == true AND womens == true -> womens; channel == \u2026": 3
+    },
+    "holdout_ttest": {
+     "mens buyers -> mens, else womens": 23,
+     "search: mens == false -> womens; channel == Multichannel AND womens == true -> womens; el\u2026": 6,
+     "search: mens == false -> womens; history_segment == 5) $500 - $750 AND womens == true -> \u2026": 5,
+     "search: mens == false -> womens; channel == Multichannel AND womens == true -> womens; hi\u2026": 4,
+     "search: mens == false -> womens; newbie == true AND womens == true -> womens; channel == \u2026": 3
+    },
+    "segvet": {
+     "mens buyers -> mens, else womens": 86,
+     "womens buyers -> womens, else mens": 6,
+     "search: mens == false -> womens; channel == Multichannel AND womens == true -> womens; el\u2026": 4,
+     "search: mens == false -> womens; history_segment == 5) $500 - $750 AND womens == true -> \u2026": 3,
+     "search: mens == false -> womens; newbie == true AND womens == true -> womens; else mens": 1
+    }
+   },
+   "examples": [
+    {
+     "trial": 0,
+     "seed": 7000,
+     "naive": {
+      "shipped": true,
+      "correct": false,
+      "policy": "fine-cell tree: 103 cells re-targeted of 237 (overfit control)",
+      "coverage": {
+       "segment_served_planted_arm": 0.735,
+       "others_served_planted_arm": 0.08
+      },
+      "in_sample_gain": 0.03061
+     },
+     "naive_search_only": {
+      "shipped": true,
+      "correct": true,
+      "policy": "search: mens == false -> womens; history_segment == 5) $500 - $750 AND womens == true -> womens; history_segment == 4) \u2026",
+      "coverage": {
+       "segment_served_planted_arm": 0.864,
+       "others_served_planted_arm": 0.013
+      },
+      "in_sample_gain": 0.0263
+     },
+     "simple_holdout": {
+      "shipped": true,
+      "correct": true,
+      "policy": "search: mens == false -> womens; channel == Multichannel AND history >= 385.85 -> womens; history < 116.4 AND history_s\u2026",
+      "coverage": {
+       "segment_served_planted_arm": 0.857,
+       "others_served_planted_arm": 0.06
+      },
+      "held_out_gain_vs_train_baseline": 0.02424,
+      "p_one_sided": 0.0
+     },
+     "holdout_ttest": {
+      "shipped": true,
+      "correct": true,
+      "policy": "search: mens == false -> womens; channel == Multichannel AND history >= 385.85 -> womens; history < 116.4 AND history_s\u2026",
+      "coverage": {
+       "segment_served_planted_arm": 0.857,
+       "others_served_planted_arm": 0.06
+      },
+      "held_out_gain_vs_train_baseline": 0.02424,
+      "p_one_sided": 0.0
+     },
+     "segvet": {
+      "shipped": true,
+      "correct": true,
+      "policy": "mens buyers -> mens, else womens",
+      "coverage": {
+       "segment_served_planted_arm": 0.817,
+       "others_served_planted_arm": 0.0
+      },
+      "held_out_gain_vs_train_baseline": 0.0283,
+      "verdicts": {
+       "PASS": 6
+      },
+      "held_out_gain_vs_binding_baseline": 0.025142772755886306,
+      "ci": [
+       0.017241723887123642,
+       0.032678743479107444
+      ]
+     }
+    },
+    {
+     "trial": 25,
+     "seed": 7025,
+     "naive": {
+      "shipped": true,
+      "correct": false,
+      "policy": "fine-cell tree: 98 cells re-targeted of 237 (overfit control)",
+      "coverage": {
+       "segment_served_planted_arm": 0.713,
+       "others_served_planted_arm": 0.08
+      },
+      "in_sample_gain": 0.02941
+     },
+     "naive_search_only": {
+      "shipped": true,
+      "correct": true,
+      "policy": "search: mens == false -> womens; history_segment == 5) $500 - $750 AND womens == true -> womens; channel == Multichanne\u2026",
+      "coverage": {
+       "segment_served_planted_arm": 0.867,
+       "others_served_planted_arm": 0.008
+      },
+      "in_sample_gain": 0.02556
+     },
+     "simple_holdout": {
+      "shipped": true,
+      "correct": true,
+      "policy": "search: mens == false -> womens; newbie == true AND womens == true -> womens; channel == Multichannel AND recency >= 7 \u2026",
+      "coverage": {
+       "segment_served_planted_arm": 0.934,
+       "others_served_planted_arm": 0.031
+      },
+      "held_out_gain_vs_train_baseline": 0.02364,
+      "p_one_sided": 0.0
+     },
+     "holdout_ttest": {
+      "shipped": true,
+      "correct": true,
+      "policy": "search: mens == false -> womens; newbie == true AND womens == true -> womens; channel == Multichannel AND recency >= 7 \u2026",
+      "coverage": {
+       "segment_served_planted_arm": 0.934,
+       "others_served_planted_arm": 0.031
+      },
+      "held_out_gain_vs_train_baseline": 0.02364,
+      "p_one_sided": 0.0
+     },
+     "segvet": {
+      "shipped": true,
+      "correct": true,
+      "policy": "mens buyers -> mens, else womens",
+      "coverage": {
+       "segment_served_planted_arm": 0.817,
+       "others_served_planted_arm": 0.0
+      },
+      "held_out_gain_vs_train_baseline": 0.02444,
+      "verdicts": {
+       "PASS": 6
+      },
+      "held_out_gain_vs_binding_baseline": 0.024436152439737235,
+      "ci": [
+       0.017114812196225494,
+       0.03165586970006424
+      ]
+     }
+    },
+    {
+     "trial": 50,
+     "seed": 7050,
+     "naive": {
+      "shipped": true,
+      "correct": false,
+      "policy": "fine-cell tree: 102 cells re-targeted of 237 (overfit control)",
+      "coverage": {
+       "segment_served_planted_arm": 0.725,
+       "others_served_planted_arm": 0.08
+      },
+      "in_sample_gain": 0.03
+     },
+     "naive_search_only": {
+      "shipped": true,
+      "correct": true,
+      "policy": "search: mens == false -> womens; history_segment == 4) $350 - $500 AND recency >= 10 -> womens; history_segment == 5) $\u2026",
+      "coverage": {
+       "segment_served_planted_arm": 0.864,
+       "others_served_planted_arm": 0.013
+      },
+      "in_sample_gain": 0.02565
+     },
+     "simple_holdout": {
+      "shipped": true,
+      "correct": true,
+      "policy": "search: mens == false -> womens; history_segment == 6) $750 - $1,000 AND recency < 10 -> womens; history_segment == 2) \u2026",
+      "coverage": {
+       "segment_served_planted_arm": 0.836,
+       "others_served_planted_arm": 0.018
+      },
+      "held_out_gain_vs_train_baseline": 0.02367,
+      "p_one_sided": 0.0
+     },
+     "holdout_ttest": {
+      "shipped": true,
+      "correct": true,
+      "policy": "search: mens == false -> womens; history_segment == 6) $750 - $1,000 AND recency < 10 -> womens; history_segment == 2) \u2026",
+      "coverage": {
+       "segment_served_planted_arm": 0.836,
+       "others_served_planted_arm": 0.018
+      },
+      "held_out_gain_vs_train_baseline": 0.02367,
+      "p_one_sided": 0.0
+     },
+     "segvet": {
+      "shipped": true,
+      "correct": true,
+      "policy": "mens buyers -> mens, else womens",
+      "coverage": {
+       "segment_served_planted_arm": 0.817,
+       "others_served_planted_arm": 0.0
+      },
+      "held_out_gain_vs_train_baseline": 0.02618,
+      "verdicts": {
+       "PASS": 6
+      },
+      "held_out_gain_vs_binding_baseline": 0.02617783649856828,
+      "ci": [
+       0.01916077506465451,
+       0.03376517571431287
+      ]
+     }
+    },
+    {
+     "trial": 74,
+     "seed": 7074,
+     "naive": {
+      "shipped": true,
+      "correct": false,
+      "policy": "fine-cell tree: 104 cells re-targeted of 237 (overfit control)",
+      "coverage": {
+       "segment_served_planted_arm": 0.749,
+       "others_served_planted_arm": 0.08
+      },
+      "in_sample_gain": 0.029
+     },
+     "naive_search_only": {
+      "shipped": true,
+      "correct": true,
+      "policy": "search: mens == false -> womens; history_segment == 5) $500 - $750 AND womens == true -> womens; history_segment == 4) \u2026",
+      "coverage": {
+       "segment_served_planted_arm": 0.864,
+       "others_served_planted_arm": 0.013
+      },
+      "in_sample_gain": 0.02434
+     },
+     "simple_holdout": {
+      "shipped": true,
+      "correct": false,
+      "policy": "search: mens == true -> mens; channel == Multichannel AND recency >= 4 -> mens; else womens",
+      "coverage": {
+       "segment_served_planted_arm": 0.772,
+       "others_served_planted_arm": 0.0
+      },
+      "held_out_gain_vs_train_baseline": 0.02347,
+      "p_one_sided": 0.0
+     },
+     "holdout_ttest": {
+      "shipped": true,
+      "correct": false,
+      "policy": "search: mens == true -> mens; channel == Multichannel AND recency >= 4 -> mens; else womens",
+      "coverage": {
+       "segment_served_planted_arm": 0.772,
+       "others_served_planted_arm": 0.0
+      },
+      "held_out_gain_vs_train_baseline": 0.02347,
+      "p_one_sided": 0.0
+     },
+     "segvet": {
+      "shipped": true,
+      "correct": true,
+      "policy": "mens buyers -> mens, else womens",
+      "coverage": {
+       "segment_served_planted_arm": 0.817,
+       "others_served_planted_arm": 0.0
+      },
+      "held_out_gain_vs_train_baseline": 0.02421,
+      "verdicts": {
+       "PASS": 5
+      },
+      "held_out_gain_vs_binding_baseline": 0.024213052357805215,
+      "ci": [
+       0.017342818385362016,
+       0.030912416567507057
+      ]
+     }
+    },
+    {
+     "trial": 99,
+     "seed": 7099,
+     "naive": {
+      "shipped": true,
+      "correct": false,
+      "policy": "fine-cell tree: 107 cells re-targeted of 237 (overfit control)",
+      "coverage": {
+       "segment_served_planted_arm": 0.747,
+       "others_served_planted_arm": 0.08
+      },
+      "in_sample_gain": 0.02953
+     },
+     "naive_search_only": {
+      "shipped": true,
+      "correct": true,
+      "policy": "search: mens == false -> womens; history_segment == 5) $500 - $750 AND womens == true -> womens; history_segment == 4) \u2026",
+      "coverage": {
+       "segment_served_planted_arm": 0.864,
+       "others_served_planted_arm": 0.013
+      },
+      "in_sample_gain": 0.02518
+     },
+     "simple_holdout": {
+      "shipped": true,
+      "correct": false,
+      "policy": "search: mens == true -> mens; history_segment == 2) $100 - $200 AND recency < 4 -> mens; channel == Multichannel AND re\u2026",
+      "coverage": {
+       "segment_served_planted_arm": 0.707,
+       "others_served_planted_arm": 0.0
+      },
+      "held_out_gain_vs_train_baseline": 0.02993,
+      "p_one_sided": 0.0
+     },
+     "holdout_ttest": {
+      "shipped": true,
+      "correct": false,
+      "policy": "search: mens == true -> mens; history_segment == 2) $100 - $200 AND recency < 4 -> mens; channel == Multichannel AND re\u2026",
+      "coverage": {
+       "segment_served_planted_arm": 0.707,
+       "others_served_planted_arm": 0.0
+      },
+      "held_out_gain_vs_train_baseline": 0.02993,
+      "p_one_sided": 0.0
+     },
+     "segvet": {
+      "shipped": true,
+      "correct": true,
+      "policy": "mens buyers -> mens, else womens",
+      "coverage": {
+       "segment_served_planted_arm": 0.817,
+       "others_served_planted_arm": 0.0
+      },
+      "held_out_gain_vs_train_baseline": 0.03248,
+      "verdicts": {
+       "PASS": 4,
+       "NOT_ENOUGH_DATA": 1
+      },
+      "held_out_gain_vs_binding_baseline": 0.02095274419984705,
+      "ci": [
+       0.01404348226627207,
+       0.027926590344209166
+      ]
+     }
+    }
+   ],
+   "seconds": 173.9
+  }
+ ],
+ "real_data": {
+  "source": "run/global/report.json (segvet run, source flagsmith-postgres, seed 7)",
+  "n_train": 32000,
+  "n_test": 32000,
+  "best_in_sample_candidate": "fine-cell tree: 68 cells re-targeted of 237 (overfit control)",
+  "train_gain": 0.015257623975865997,
+  "held_out_gain": -0.008375669130368635,
+  "held_out_ci": [
+   -0.014422544669918026,
+   -0.0024415697432980774
+  ],
+  "verdict": "REFUSED",
+  "naive_would_ship": true,
+  "candidates": 6,
+  "passed": 0,
+  "recommendation": "don't segment: ship 'all mens' (no candidate beat it on held-out data)"
+ },
+ "seconds": 882.48
+}
