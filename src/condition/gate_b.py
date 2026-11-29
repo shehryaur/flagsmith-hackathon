@@ -1,7 +1,7 @@
 """Gate B: is a Flagsmith change safe to deploy?
 
 ``check_change(doc_before, doc_after, population, running_experiment_features)`` runs the
-official engine (via ``segvet.harness``) over the population against both environment
+official engine (via ``condition.harness``) over the population against both environment
 documents and reports what changes for whom, and why.
 
 Codes (PLAN §2.2):
@@ -38,7 +38,7 @@ from typing import Any, TypedDict
 
 from flag_engine.segments.evaluator import get_context_value
 
-from segvet import harness
+from condition import harness
 
 __all__ = ["GateBFinding", "GateBReport", "check_change", "experiment_features"]
 

@@ -16,10 +16,10 @@ units we analyse are exactly the identities Flagsmith counts:
 Unit shape (docs/INTERFACES.md):
     {"identifier", "traits", "arm", "propensity", "outcomes": {"visit", "conversion", "spend"}}
 Traits come from the identity's first exposure event (`traits` JSON), with Hillstrom types
-restored (`segvet.replay.TRAIT_TYPES`). Propensity = the experiment's configured split
-(`segvet.flagsmith_api.experiment_propensities`).
+restored (`condition.replay.TRAIT_TYPES`). Propensity = the experiment's configured split
+(`condition.flagsmith_api.experiment_propensities`).
 
-    uv run python -m segvet.ingest --json
+    uv run python -m condition.ingest --json
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ from collections.abc import Iterable
 from datetime import UTC, datetime
 from typing import Any
 
-from segvet.flagsmith_api import Flagsmith, config, experiment_propensities, parse_ts
+from condition.flagsmith_api import Flagsmith, config, experiment_propensities, parse_ts
 
 EXPOSURE_EVENT = "$flag_exposure"
 DEFAULT_METRICS = {  # outcome name -> (event, aggregation); used when the API is unavailable
@@ -232,7 +232,7 @@ def load_units_from_flagsmith(environment_key: str | None = None, feature: str =
                               experiment_id: int | str | None = None,
                               window_end: datetime | None = None) -> tuple[list[dict], dict[str, Any]]:
     """Units for the running/completed experiment on `feature`, read from Flagsmith's Postgres."""
-    from segvet.replay import TRAIT_TYPES
+    from condition.replay import TRAIT_TYPES
 
     cfg = config()
     fs = Flagsmith(cfg)
@@ -247,7 +247,7 @@ def load_units_from_flagsmith(environment_key: str | None = None, feature: str =
     props = experiment_propensities(exp)
     metrics = experiment_metrics(fs, exp)
     t0 = time.time()
-    expo, mets = fetch_rows(cfg["SEGVET_PG_DSN"], cfg["SEGVET_EVENTS_TABLE"], env_key, feature,
+    expo, mets = fetch_rows(cfg["CONDITION_PG_DSN"], cfg["CONDITION_EVENTS_TABLE"], env_key, feature,
                             sorted({e for e, _ in metrics.values()}), ws, we)
     units, stats = build_units(expo, mets, propensities=props, metrics=metrics, window_start=ws,
                                window_end=we, trait_types=TRAIT_TYPES)
@@ -290,7 +290,7 @@ def main(argv: list[str] | None = None) -> int:
 
 def check_against_csv(units: list[dict]) -> dict[str, Any]:
     """Unit-by-unit comparison with the source CSV (identifier h<rownum> -> CSV row)."""
-    from segvet.replay import identifier, load_rows
+    from condition.replay import identifier, load_rows
 
     rows = {identifier(r["rownum"]): r for r in load_rows()}
     mism = Counter()

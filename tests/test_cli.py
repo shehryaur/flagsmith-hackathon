@@ -7,13 +7,13 @@ import types
 
 import pytest
 
-from segvet import cli
+from condition import cli
 
 SUBCOMMANDS = ["run", "gate-b", "lint", "replay", "ingest", "approve", "apply", "rollback", "verify", "findings"]
 
 
 def test_help_lists_every_subcommand():
-    out = subprocess.run([sys.executable, "-m", "segvet.cli", "--help"], capture_output=True, text=True, check=True).stdout
+    out = subprocess.run([sys.executable, "-m", "condition.cli", "--help"], capture_output=True, text=True, check=True).stdout
     for name in SUBCOMMANDS:
         assert f"    {name} " in out or f"    {name}\n" in out, name
 
@@ -25,8 +25,8 @@ def test_own_subcommands_take_json(name, capsys):
     assert "--json" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("name,module", [("run", "segvet.gate_a"), ("replay", "segvet.replay"),
-                                         ("ingest", "segvet.ingest")])
+@pytest.mark.parametrize("name,module", [("run", "condition.gate_a"), ("replay", "condition.replay"),
+                                         ("ingest", "condition.ingest")])
 def test_passthrough_dispatch(name, module, monkeypatch):
     seen = {}
     fake = types.SimpleNamespace(main=lambda argv: seen.setdefault("argv", argv) and 3)
@@ -36,7 +36,7 @@ def test_passthrough_dispatch(name, module, monkeypatch):
 
 
 def test_apply_dispatch_and_refusal_json(monkeypatch, capsys):
-    import segvet.apply as ap
+    import condition.apply as ap
 
     def refuse(*a, **k):
         raise ap.ApplyError("no approved plan at run/approved_plan.json")
@@ -54,8 +54,8 @@ def test_apply_dispatch_and_refusal_json(monkeypatch, capsys):
 
 
 def test_rollback_and_approve_dispatch(monkeypatch, capsys):
-    import segvet.apply as ap
-    import segvet.approve as av
+    import condition.apply as ap
+    import condition.approve as av
 
     monkeypatch.setattr(ap, "rollback", lambda run_dir, **k: {"plan_hash": "c" * 64, "removed": [], "failed": [{"x": 1}]})
     assert cli.main(["rollback", "--json"]) == 1

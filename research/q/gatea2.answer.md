@@ -1,6 +1,6 @@
-`src/segvet/compile.py`
+`src/condition/compile.py`
 ```python
-"""Compile Segment Vet policies into Flagsmith segment specifications.
+"""Compile Condition policies into Flagsmith segment specifications.
 
 The emitted JSON is the shape accepted by
 ``flagsmith/api/segments/serializers.py``:
@@ -235,7 +235,7 @@ def _segment_name(
     priority: int,
     used: set[str],
 ) -> str:
-    base = f"segvet: {policy_name}: {rule_name or f'rule-{priority}'}"
+    base = f"condition: {policy_name}: {rule_name or f'rule-{priority}'}"
     candidate = base[:MAX_SEGMENT_NAME_LENGTH]
     suffix = 2
     while candidate in used:
@@ -270,9 +270,9 @@ def _count_conditions(rule: Mapping[str, Any]) -> int:
     )
 ```
 
-`src/segvet/report.py`
+`src/condition/report.py`
 ```python
-"""Render Segment Vet report-card rows as a Rich table or JSON."""
+"""Render Condition report-card rows as a Rich table or JSON."""
 
 from __future__ import annotations
 
@@ -295,7 +295,7 @@ VERDICT_STYLES = {
 
 def build_report_table(rows: Sequence[Mapping[str, Any]]) -> Table:
     table = Table(
-        title="Segment Vet report",
+        title="Condition report",
         box=box.SIMPLE_HEAVY,
         header_style="bold",
         show_lines=True,
@@ -449,7 +449,7 @@ from flag_engine.context.types import EvaluationContext
 from flag_engine.engine import get_evaluation_result
 from flag_engine.segments.evaluator import context_matches_condition
 
-from segvet.compile import compile_policy
+from condition.compile import compile_policy
 
 FEATURE = "checkout"
 

@@ -21,7 +21,7 @@
 
 Conditions are evaluated by Flagsmith's own engine (``flag_engine`` ``context_matches_condition``,
 traits mapped by ``flagsmith.mappers``) once per distinct trait value; only the AND/OR of the
-DNF is composed here. ``segvet.compile`` + ``tests/test_compile.py`` certify end-to-end that
+DNF is composed here. ``condition.compile`` + ``tests/test_compile.py`` certify end-to-end that
 the compiled segments assign the same variant through the full engine.
 """
 
@@ -41,8 +41,8 @@ import numpy as np
 from flag_engine.segments.evaluator import context_matches_condition
 from flagsmith.mappers import resolve_trait_values
 
-from segvet.data import CONTROL
-from segvet.types import Condition, Policy, Rule, Unit
+from condition.data import CONTROL
+from condition.types import Condition, Policy, Rule, Unit
 
 ALPHA = 0.05
 POWER = 0.80
@@ -115,9 +115,9 @@ class UnitIndex:
 def engine_condition(c: Condition, value: Any, prop: str) -> bool:
     """One condition against one trait value, by Flagsmith's engine (SDK trait mapping)."""
     traits = resolve_trait_values({prop: value}) if value is not None else {}
-    ctx = {"environment": {"key": "segvet", "name": "segvet"},
-           "identity": {"identifier": "u", "key": "segvet_u", "traits": traits or {}}}
-    return bool(context_matches_condition(ctx, c, "segvet"))  # type: ignore[arg-type]
+    ctx = {"environment": {"key": "condition", "name": "condition"},
+           "identity": {"identifier": "u", "key": "condition_u", "traits": traits or {}}}
+    return bool(context_matches_condition(ctx, c, "condition"))  # type: ignore[arg-type]
 
 
 # ---- estimator -----------------------------------------------------------------------------
@@ -344,7 +344,7 @@ def evaluate_policy(policy: Policy, test_units: Sequence[Unit], baseline_policie
                     objective: str = "visit", *, min_effect: float = 0.01, n_boot: int = N_BOOT,
                     seed: int = 7) -> dict[str, Any]:
     """INTERFACES.md single-policy view: {value, ci, vs_baseline, n_matched, power}."""
-    from segvet.prereg import parse_objective
+    from condition.prereg import parse_objective
 
     outcome, cost = parse_objective(objective)
     pol = dict(policy)
@@ -363,10 +363,10 @@ def run(source: str = "csv", context: str = "global", seed: int = 7, test_frac: 
         out_dir: Path | str | None = None, force: bool = False, certify: bool = True,
         n_boot: int = N_BOOT) -> dict[str, Any]:
     """prereg -> candidates (train only) -> freeze -> Gate A on test -> report files."""
-    from segvet import candidates as cand
-    from segvet import report
-    from segvet.data import arm_counts, load_units
-    from segvet.prereg import prereg
+    from condition import candidates as cand
+    from condition import report
+    from condition.data import arm_counts, load_units
+    from condition.prereg import prereg
 
     t0 = time.time()
     units, prov = load_units(source)
@@ -381,7 +381,7 @@ def run(source: str = "csv", context: str = "global", seed: int = 7, test_frac: 
     res = run_gate_a(pols, train, test, outcome=ctx.outcome, cost=ctx.cost_per_send,
                      min_effect=ctx.min_effect, secondary=ctx.secondary, n_boot=n_boot, seed=seed)
     if certify:
-        from segvet.compile import certify_policy
+        from condition.compile import certify_policy
 
         feature = "email_campaign"
         byname = {p["name"]: p for p in pols}
@@ -400,7 +400,7 @@ def run(source: str = "csv", context: str = "global", seed: int = 7, test_frac: 
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Segment Vet Gate A: prereg -> candidates -> held-out test -> report card")
+    ap = argparse.ArgumentParser(description="Condition Gate A: prereg -> candidates -> held-out test -> report card")
     ap.add_argument("--source", choices=["csv", "flagsmith"], default="csv")
     ap.add_argument("--context", default="global", help="global | womens_campaign")
     ap.add_argument("--seed", type=int, default=7)
@@ -411,7 +411,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-certify", action="store_true")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
-    from segvet import report
+    from condition import report
 
     res = run(a.source, a.context, a.seed, a.test_frac, a.out, a.force, not a.no_certify, a.n_boot)
     if a.json:

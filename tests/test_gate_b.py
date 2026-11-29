@@ -1,4 +1,4 @@
-"""segvet.gate_b.check_change on documents shaped like real Flagsmith 2.295.2 output."""
+"""condition.gate_b.check_change on documents shaped like real Flagsmith 2.295.2 output."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import copy
 
 from test_harness import AB, cond, doc, fs, mv, segment
 
-from segvet.gate_b import check_change, experiment_features
+from condition.gate_b import check_change, experiment_features
 
 POP = [{"identifier": f"h{i:05d}", "traits": {"womens": i % 2 == 0, "email": f"u{i}@acme.com"}} for i in range(2000)]
 EXP_META = {"experiment": {"id": 2, "in_experiment": False, "name": "x"}}

@@ -1,7 +1,7 @@
 Implemented the two requested modules, plus their harness/Gate B tests. `lint.py` and its F3–F6 tests are intentionally omitted per your instruction that lint is written separately.
 
 ```python
-# src/segvet/harness.py
+# src/condition/harness.py
 """Local Flagsmith flag evaluation over an environment document.
 
 Mirrors the server's SDK context construction using the official Python SDK
@@ -187,7 +187,7 @@ def evaluate_population(
 ```
 
 ```python
-# src/segvet/gate_b.py
+# src/condition/gate_b.py
 """Gate B: will this Flagsmith change do what we think it will?
 
 Every check mirrors a place in the Flagsmith API, SDK or engine that decides
@@ -202,7 +202,7 @@ from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from typing import Any, TypedDict
 
-from segvet import harness
+from condition import harness
 
 
 class GateBFinding(TypedDict):
@@ -657,7 +657,7 @@ def check_change(
 # tests/test_harness.py
 import uuid
 
-from segvet.harness import evaluate
+from condition.harness import evaluate
 
 
 def _uuid(n: int) -> str:
@@ -790,7 +790,7 @@ def test_evaluate_is_stable_for_an_identity():
 # tests/test_gate_b.py
 import uuid
 
-from segvet.gate_b import check_change
+from condition.gate_b import check_change
 
 
 def _uuid(n: int) -> str:

@@ -1,7 +1,7 @@
-"""``segvet``: one entry point over the pipeline (docs/INTERFACES.md ## CLI).
+"""``condition``: one entry point over the pipeline (docs/INTERFACES.md ## CLI).
 
 ``run``, ``replay``, ``ingest`` and ``lint`` forward their arguments to the module's own
-``main(argv)`` (so ``segvet run --help`` is Gate A's help). The deploy half lives here:
+``main(argv)`` (so ``condition run --help`` is Gate A's help). The deploy half lives here:
 ``gate-b`` (compile + simulate + Gate B -> run/plan.json), ``approve``, ``apply``, ``verify``,
 ``rollback``, ``findings``. Every subcommand takes ``--json``; JSON goes to stdout, human text
 to stderr when ``--json`` is set. Exit codes: 0 ok, 1 refused/error, 2 Gate B blocking or
@@ -20,11 +20,11 @@ from pathlib import Path
 from typing import Any
 
 PASSTHROUGH = {
-    "run": ("segvet.gate_a", "Gate A: prereg -> candidates -> held-out test -> report card (--source --context --seed)"),
-    "replay": ("segvet.replay", "Replay Hillstrom into the live Flagsmith (events + identities)"),
-    "ingest": ("segvet.ingest", "Units from Flagsmith's own events table"),
-    "eval": ("segvet.evals", "Before/after evals: Flagsmith alone vs with Segment Vet (fake wins, silent breaks)"),
-    "dashboard": ("segvet.dashboard", "Live web dashboard (updates as you run commands): segvet dashboard [--port 8765]"),
+    "run": ("condition.gate_a", "Gate A: prereg -> candidates -> held-out test -> report card (--source --context --seed)"),
+    "replay": ("condition.replay", "Replay Hillstrom into the live Flagsmith (events + identities)"),
+    "ingest": ("condition.ingest", "Units from Flagsmith's own events table"),
+    "eval": ("condition.evals", "Before/after evals: Flagsmith alone vs with Condition (fake wins, silent breaks)"),
+    "dashboard": ("condition.dashboard", "Live web dashboard (updates as you run commands): condition dashboard [--port 8765]"),
 }
 FINDINGS_OFFLINE = ["f1_rebucket.py", "f2_regex_anchor.py", "f4_f5_coercion.py"]
 
@@ -41,7 +41,7 @@ def _echo(args: argparse.Namespace):
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="segvet", description="Segment Vet: vet Flagsmith segments before they ship.")
+    p = argparse.ArgumentParser(prog="condition", description="Condition: vet Flagsmith segments before they ship.")
     sub = p.add_subparsers(dest="command", required=True, metavar="COMMAND")
     for name, (_, help_text) in PASSTHROUGH.items():
         sub.add_parser(name, help=help_text, add_help=False)
@@ -98,10 +98,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def cmd_gate_b(args: argparse.Namespace) -> int:
-    from segvet import approve as ap
-    from segvet.apply import environment_document, experiment_features, write_json
-    from segvet.gate_b import check_change
-    from segvet.harness import load_document
+    from condition import approve as ap
+    from condition.apply import environment_document, experiment_features, write_json
+    from condition.gate_b import check_change
+    from condition.harness import load_document
 
     population, src = ap.load_population(args.population)
     if args.before or args.after:
@@ -123,12 +123,12 @@ def cmd_gate_b(args: argparse.Namespace) -> int:
     path = write_json(args.out or Path(args.run_dir) / "plan.json", plan)
     _out(args, {**ap.plan_to_json_summary(plan), "plan": str(path)}, ap.render(plan) + f"\n-> {path}")
     if plan["gate_b"]["blocking"]:
-        _echo(args)(f"BLOCKED: Gate B found blocking issues; `segvet approve` will refuse this plan ({path}).")
+        _echo(args)(f"BLOCKED: Gate B found blocking issues; `condition approve` will refuse this plan ({path}).")
     return 2 if plan["gate_b"]["blocking"] else 0
 
 
 def cmd_approve(args: argparse.Namespace) -> int:
-    from segvet.approve import approve
+    from condition.approve import approve
 
     res = approve(args.run_dir, plan_path=args.plan, assume_yes=args.yes, allow_rebucket=args.allow_rebucket,
                   echo=_echo(args))
@@ -137,7 +137,7 @@ def cmd_approve(args: argparse.Namespace) -> int:
 
 
 def cmd_apply(args: argparse.Namespace) -> int:
-    from segvet.apply import apply
+    from condition.apply import apply
 
     res = apply(args.run_dir, plan_hash_prefix=args.plan_hash, dry_run=args.dry_run,
                 allow_rebucket=args.allow_rebucket, echo=_echo(args))
@@ -147,7 +147,7 @@ def cmd_apply(args: argparse.Namespace) -> int:
 
 
 def cmd_rollback(args: argparse.Namespace) -> int:
-    from segvet.apply import rollback
+    from condition.apply import rollback
 
     res = rollback(args.run_dir, dry_run=args.dry_run, echo=_echo(args))
     _out(args, res, f"rolled back plan {res['plan_hash'][:12]}: removed {res['removed']}"
@@ -156,8 +156,8 @@ def cmd_rollback(args: argparse.Namespace) -> int:
 
 
 def cmd_verify(args: argparse.Namespace) -> int:
-    from segvet.approve import load_population
-    from segvet.verify import verify
+    from condition.approve import load_population
+    from condition.verify import verify
 
     population, src = load_population(args.population)
     rep = verify(args.run_dir, population=population, population_source=src, live_sample=args.live_sample,
@@ -173,8 +173,8 @@ def cmd_verify(args: argparse.Namespace) -> int:
 
 
 def cmd_lint(args: argparse.Namespace) -> int:
-    from segvet.apply import read_json
-    from segvet.lint import lint_rules
+    from condition.apply import read_json
+    from condition.lint import lint_rules
 
     types_ = read_json(args.trait_types, "trait types") if args.trait_types else None
     if args.plan:
@@ -211,7 +211,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv or argv[0] in ("-h", "--help", "dashboard"):
         return _main(argv)
-    from segvet.activity import Run
+    from condition.activity import Run
 
     with Run(argv) as r:
         r.rc = _main(argv)
@@ -228,7 +228,7 @@ def _main(argv: list[str]) -> int:
             return 1
         return int(mod.main(argv[1:]) or 0)
     args = build_parser().parse_args(argv)
-    from segvet.apply import ApplyError
+    from condition.apply import ApplyError
 
     try:
         return HANDLERS[args.command](args)

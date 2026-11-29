@@ -1,12 +1,12 @@
-`src/segvet/apply.py`
+`src/condition/apply.py`
 ```python
-"""Execute an approved Segment Vet plan through the ``flagsmith`` CLI only.
+"""Execute an approved Condition plan through the ``flagsmith`` CLI only.
 
 This module owns the sealed plan format: the hash that detects edits after
 approval, the exact CLI invocations it carries, and the append-only log of what
 actually ran. No write goes to the Flagsmith API directly: every mutation is a
 CLI invocation recorded with its exit code. The one read safety needs (are
-there active experiments on this feature?) uses :mod:`segvet.flagsmith_api`.
+there active experiments on this feature?) uses :mod:`condition.flagsmith_api`.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ from typing import Any, Callable, Collection, Mapping, Sequence
 
 import requests
 
-from segvet import flagsmith_api
+from condition import flagsmith_api
 
 DEFAULT_RUN_DIR = Path("run")
 APPROVED_PLAN_NAME = "approved_plan.json"
@@ -80,7 +80,7 @@ def append_jsonl(path: str | Path, record: Mapping[str, Any]) -> None:
 def cli_env(dotenv: Mapping[str, str] | None = None) -> dict[str, str]:
     """The environment CLI subprocesses run with: ``.env`` under the process env.
 
-    Same precedence as :func:`segvet.flagsmith_api.config`, so a CI-exported
+    Same precedence as :func:`condition.flagsmith_api.config`, so a CI-exported
     credential overrides the checked-out ``.env``.
     """
     file_values = dict(flagsmith_api.read_dotenv()) if dotenv is None else dict(dotenv)
@@ -321,18 +321,18 @@ def load_approved_plan(
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         raise ApplyError(
-            f"no approved plan at {plan_path}; run `segvet approve` first"
+            f"no approved plan at {plan_path}; run `condition approve` first"
         ) from None
     except json.JSONDecodeError as exc:
         raise ApplyError(f"{plan_path} is not valid JSON: {exc}") from exc
 
     for key in ("plan_hash", "specs", "feature"):
         if key not in plan:
-            raise ApplyError(f"{plan_path} is missing {key!r}; re-run `segvet approve`")
+            raise ApplyError(f"{plan_path} is missing {key!r}; re-run `condition approve`")
     if plan_hash(plan["specs"], feature=str(plan["feature"])) != plan["plan_hash"]:
         raise ApplyError(
             f"{plan_path} was modified after approval (hash mismatch); "
-            "re-run `segvet approve`"
+            "re-run `condition approve`"
         )
     return plan
 
@@ -503,14 +503,14 @@ def rollback(
     }
 ```
 
-`src/segvet/approve.py`
+`src/condition/approve.py`
 ```python
 """The human gate between a vetted plan and a write.
 
 Renders the compiled segment plan beside its Gate B safety findings, then asks
 for an explicit yes. Only then is ``run/approved_plan.json`` written, sealed
 with the plan's hash, the approver, and the exact CLI commands that may run.
-`segvet.apply` refuses to run without it.
+`condition.apply` refuses to run without it.
 """
 
 from __future__ import annotations
@@ -527,7 +527,7 @@ from rich.console import Console
 from rich.table import Table
 from rich.text import Text
 
-from segvet.apply import (
+from condition.apply import (
     APPROVED_PLAN_NAME,
     DEFAULT_RUN_DIR,
     ApplyError,
@@ -540,7 +540,7 @@ from segvet.apply import (
 )
 
 if TYPE_CHECKING:
-    from segvet.gate_b import GateBReport
+    from condition.gate_b import GateBReport
 
 
 class ApprovalError(RuntimeError):
@@ -736,7 +736,7 @@ def approve(
     return path
 ```
 
-`src/segvet/verify.py`
+`src/condition/verify.py`
 ```python
 """Post-apply verification: offline re-evaluation, then live parity.
 
@@ -762,7 +762,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from segvet.apply import (
+from condition.apply import (
     DEFAULT_RUN_DIR,
     ApplyError,
     cli_env,
@@ -859,7 +859,7 @@ def _matched_segment_keys(
     from flag_engine.engine import get_evaluation_result
 
     context: dict[str, Any] = {
-        "environment": {"key": "_segvet_verify", "name": "_segvet_verify"},
+        "environment": {"key": "_condition_verify", "name": "_condition_verify"},
         "identity": {
             "identifier": str(unit["identifier"]),
             "key": str(unit["identifier"]),
@@ -991,7 +991,7 @@ def verify(
     run_dir: str | Path = DEFAULT_RUN_DIR,
 ) -> VerifyReport:
     """Check the compiled policy offline over the population, then sample live."""
-    from segvet.harness import evaluate_population
+    from condition.harness import evaluate_population
 
     env = dict(env or cli_env())
     log_path = Path(run_dir) / VERIFY_LOG_NAME
@@ -1046,9 +1046,9 @@ def verify(
     return report
 ```
 
-`src/segvet/cli.py`
+`src/condition/cli.py`
 ```python
-"""Command-line entry point: thin dispatch over the segvet modules.
+"""Command-line entry point: thin dispatch over the condition modules.
 
 Each handler imports its module lazily, so `--help` and unrelated subcommands
 stay cheap. `run`, `replay` and `ingest` forward their arguments to those
@@ -1082,7 +1082,7 @@ def _add(
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="segvet",
+        prog="condition",
         description="Vet Flagsmith segment changes before deploying them.",
     )
     subparsers = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
@@ -1173,7 +1173,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _cmd_run(args: argparse.Namespace) -> int:
-    from segvet.gate_a import main as gate_a_main
+    from condition.gate_a import main as gate_a_main
 
     argv: list[str] = []
     for flag, value in (
@@ -1191,9 +1191,9 @@ def _cmd_run(args: argparse.Namespace) -> int:
 
 
 def _cmd_gate_b(args: argparse.Namespace) -> int:
-    from segvet.gate_b import check_change
-    from segvet.harness import load_document
-    from segvet.verify import load_population
+    from condition.gate_b import check_change
+    from condition.harness import load_document
+    from condition.verify import load_population
 
     report = check_change(
         load_document(args.before),
@@ -1214,7 +1214,7 @@ def _cmd_gate_b(args: argparse.Namespace) -> int:
 
 
 def _cmd_lint(args: argparse.Namespace) -> int:
-    from segvet.lint import lint_rules
+    from condition.lint import lint_rules
 
     rules = json.loads(Path(args.rules).read_text(encoding="utf-8"))
     trait_types = (
@@ -1234,13 +1234,13 @@ def _cmd_lint(args: argparse.Namespace) -> int:
 
 
 def _cmd_replay(args: argparse.Namespace) -> int:
-    from segvet.replay import main as replay_main
+    from condition.replay import main as replay_main
 
     return int(replay_main(args.args) or 0)
 
 
 def _cmd_ingest(args: argparse.Namespace) -> int:
-    from segvet.ingest import main as ingest_main
+    from condition.ingest import main as ingest_main
 
     return int(ingest_main(args.args) or 0)
 
@@ -1248,7 +1248,7 @@ def _cmd_ingest(args: argparse.Namespace) -> int:
 def _cmd_approve(args: argparse.Namespace) -> int:
     from rich.console import Console
 
-    from segvet.approve import approve, load_plan_file
+    from condition.approve import approve, load_plan_file
 
     plan = load_plan_file(args.plan)
     existing = (
@@ -1273,7 +1273,7 @@ def _cmd_approve(args: argparse.Namespace) -> int:
 
 
 def _cmd_apply(args: argparse.Namespace) -> int:
-    from segvet.apply import apply
+    from condition.apply import apply
 
     report = apply(
         args.run_dir,
@@ -1287,7 +1287,7 @@ def _cmd_apply(args: argparse.Namespace) -> int:
 
 
 def _cmd_rollback(args: argparse.Namespace) -> int:
-    from segvet.apply import rollback
+    from condition.apply import rollback
 
     report = rollback(
         args.run_dir,
@@ -1303,8 +1303,8 @@ def _cmd_rollback(args: argparse.Namespace) -> int:
 
 
 def _cmd_verify(args: argparse.Namespace) -> int:
-    from segvet.apply import load_approved_plan
-    from segvet.verify import load_population, verify
+    from condition.apply import load_approved_plan
+    from condition.verify import load_population, verify
 
     if args.specs:
         specs = json.loads(Path(args.specs).read_text(encoding="utf-8"))
@@ -1393,14 +1393,14 @@ if __name__ == "__main__":
     raise SystemExit(main())
 ```
 
-`skills/segment-vet/SKILL.md`
+`skills/condition/SKILL.md`
 ```markdown
 ---
-name: segment-vet
+name: condition
 description: Vet Flagsmith segment and override changes before deploying them. Use when a user asks whether or how to segment an audience, wants to create or edit a Flagsmith segment or segment override, wants experiment results turned into a rollout, or asks whether a targeting change is safe. Engineers candidate segments from experiment data, tests them on held-out users, blocks unsafe deploys with Flagsmith's own engine, and writes only after explicit human approval.
 ---
 
-# Segment Vet
+# Condition
 
 Vet a Flagsmith targeting change end to end: propose, test, block, get approval,
 apply, verify, offer rollback.
@@ -1410,7 +1410,7 @@ apply, verify, offer rollback.
 1. **Vet candidates.** From the repo root, with a units file or Flagsmith tables:
 
    ```bash
-   segvet run --source run/units.jsonl --context "womens-campaign" --json \
+   condition run --source run/units.jsonl --context "womens-campaign" --json \
      | jq '.verdicts[] | {candidate, verdict, reason}'
    ```
 
@@ -1433,7 +1433,7 @@ apply, verify, offer rollback.
    (the compiled specs applied to a copy of the current one) and compare:
 
    ```bash
-   segvet gate-b --before run/env-before.json --after run/env-after.json \
+   condition gate-b --before run/env-before.json --after run/env-after.json \
      --population run/population.json --json \
      | jq '{blocking, flips, findings: [(.findings // [])[]
          | select(.severity == "block")
@@ -1447,19 +1447,19 @@ apply, verify, offer rollback.
    explicitly approve:
 
    ```bash
-   segvet approve --plan run/plan.json   # renders the plan, asks [y/N]
-   segvet apply --dry-run               # the exact CLI commands
-   segvet apply                         # writes through the flagsmith CLI
+   condition approve --plan run/plan.json   # renders the plan, asks [y/N]
+   condition apply --dry-run               # the exact CLI commands
+   condition apply                         # writes through the flagsmith CLI
    ```
 
-   `segvet approve --yes` and `segvet apply --allow-rebucket` exist, but you may
+   `condition approve --yes` and `condition apply --allow-rebucket` exist, but you may
    only pass them when the human said so in this session, having seen the Gate B
    impact.
 
 5. **Verify** offline and live:
 
    ```bash
-   segvet verify --population run/population.json --sample 20 --json \
+   condition verify --population run/population.json --sample 20 --json \
      | jq '{ok, checked, unchecked, mismatches, live_mismatches}'
    ```
 
@@ -1469,11 +1469,11 @@ apply, verify, offer rollback.
 6. **Offer rollback.** Only if the human asks:
 
    ```bash
-   segvet rollback --dry-run
+   condition rollback --dry-run
    segsmith rollback --yes
    ```
 
-   (Correct spelling: `segvet rollback --yes`.)
+   (Correct spelling: `condition rollback --yes`.)
 
 ## Safety rules
 
@@ -1482,7 +1482,7 @@ apply, verify, offer rollback.
 - Never write to a feature with a running (or merely created) experiment; the
   CLI tool refuses, and `--allow-rebucket` needs the human to accept the
   re-bucketing count first.
-- Never edit Flagsmith outside `segvet` or the `flagsmith` CLI: no direct SQL,
+- Never edit Flagsmith outside `condition` or the `flagsmith` CLI: no direct SQL,
   no raw API writes.
 - Never invent a Flagsmith version or flag name: the CLI reports what it has.
 
@@ -1496,9 +1496,9 @@ fix) rather than re-deriving it.
 
 Hmm, I put a typo "segsmith" then corrected. Bad for production. Remove that.
 
-Also, in step 6, `segvet rollback --yes` requires applied record.
+Also, in step 6, `condition rollback --yes` requires applied record.
 
-`skills/segment-vet/references/flagsmith-traps.md`
+`skills/condition/references/flagsmith-traps.md`
 ```markdown
 # Flagsmith traps
 
@@ -1542,7 +1542,7 @@ Now let me double check some code details.
 
 10. `write_json_atomic` default=str on specs; fine.
 
-11. verify: `from segvet.harness import evaluate_population` inside; `evaluate_population(document, list(population))` per interface.
+11. verify: `from condition.harness import evaluate_population` inside; `evaluate_population(document, list(population))` per interface.
 
 12. verify: `offline_by_identifier[str(unit["identifier"])] = ...`; in live sample `offline_by_identifier.get(str(...))`. Good.
 
@@ -1568,7 +1568,7 @@ Now let me double check some code details.
 
 23. `apply` uses `echo` for warnings; in cli human mode echo=print.
 
-24. SKILL's `segvet run --source run/units.jsonl`: PLAN uses `--experiment` etc, but our cli passes through to gate_a which defines its own; `--source` is per the user's spec. Fine.
+24. SKILL's `condition run --source run/units.jsonl`: PLAN uses `--experiment` etc, but our cli passes through to gate_a which defines its own; `--source` is per the user's spec. Fine.
 
 25. In SKILL step 3, building env-after is glossed; acceptable.
 
@@ -1644,15 +1644,15 @@ Also `rollback` uses plan specs and hash; good.
 
 Now, potential issue in `apply`: `existing = list_segment_names(...)` in dry-run executes a real CLI read. If no CLI, ApplyError. Documented.
 
-Now final output. I'll keep line counts in mind and write compactly.`src/segvet/apply.py`
+Now final output. I'll keep line counts in mind and write compactly.`src/condition/apply.py`
 ```python
-"""Execute an approved Segment Vet plan through the ``flagsmith`` CLI only.
+"""Execute an approved Condition plan through the ``flagsmith`` CLI only.
 
 This module owns the sealed plan format: the hash that detects edits after
 approval, the exact CLI invocations it carries, and the append-only log of what
 actually ran. No write goes to the Flagsmith API directly: every mutation is a
 CLI invocation recorded with its exit code. The one read safety needs (active
-experiments on a feature) uses :mod:`segvet.flagsmith_api`.
+experiments on a feature) uses :mod:`condition.flagsmith_api`.
 """
 
 from __future__ import annotations
@@ -1670,7 +1670,7 @@ from typing import Any, Callable, Collection, Mapping, Sequence
 
 import requests
 
-from segvet import flagsmith_api
+from condition import flagsmith_api
 
 DEFAULT_RUN_DIR = Path("run")
 APPROVED_PLAN_NAME = "approved_plan.json"
@@ -1726,7 +1726,7 @@ def append_jsonl(path: str | Path, record: Mapping[str, Any]) -> None:
 def cli_env(dotenv: Mapping[str, str] | None = None) -> dict[str, str]:
     """The environment for CLI subprocesses: ``.env`` values under the process env.
 
-    Same precedence as :func:`segvet.flagsmith_api.config`, so a CI-exported
+    Same precedence as :func:`condition.flagsmith_api.config`, so a CI-exported
     credential overrides the checked-out ``.env``.
     """
     file_values = dict(flagsmith_api.read_dotenv()) if dotenv is None else dict(dotenv)
@@ -1943,15 +1943,15 @@ def load_approved_plan(
     try:
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
     except FileNotFoundError:
-        raise ApplyError(f"no approved plan at {plan_path}; run `segvet approve` first") from None
+        raise ApplyError(f"no approved plan at {plan_path}; run `condition approve` first") from None
     except json.JSONDecodeError as exc:
         raise ApplyError(f"{plan_path} is not valid JSON: {exc}") from exc
     for key in ("plan_hash", "specs", "feature"):
         if key not in plan:
-            raise ApplyError(f"{plan_path} is missing {key!r}; re-run `segvet approve`")
+            raise ApplyError(f"{plan_path} is missing {key!r}; re-run `condition approve`")
     if plan_hash(plan["specs"], feature=str(plan["feature"])) != plan["plan_hash"]:
         raise ApplyError(
-            f"{plan_path} was modified after approval (hash mismatch); re-run `segvet approve`"
+            f"{plan_path} was modified after approval (hash mismatch); re-run `condition approve`"
         )
     return plan
 
@@ -2111,14 +2111,14 @@ def rollback(
     }
 ```
 
-`src/segvet/approve.py`
+`src/condition/approve.py`
 ```python
 """The human gate between a vetted plan and a write.
 
 Renders the compiled segment plan beside its Gate B safety findings (the
 impact half of the diff), then asks for an explicit yes. Only then is
 ``run/approved_plan.json`` written, sealed with the plan's hash, the approver,
-and the exact CLI commands that may run. :mod:`segvet.apply` refuses without it.
+and the exact CLI commands that may run. :mod:`condition.apply` refuses without it.
 """
 
 from __future__ import annotations
@@ -2135,7 +2135,7 @@ from rich.console import Console
 from rich.table import Table
 from rich.text import Text
 
-from segvet.apply import (
+from condition.apply import (
     APPROVED_PLAN_NAME,
     DEFAULT_RUN_DIR,
     ApplyError,
@@ -2148,7 +2148,7 @@ from segvet.apply import (
 )
 
 if TYPE_CHECKING:
-    from segvet.gate_b import GateBReport
+    from condition.gate_b import GateBReport
 
 
 class ApprovalError(RuntimeError):
@@ -2346,7 +2346,7 @@ def approve(
     return path
 ```
 
-`src/segvet/verify.py`
+`src/condition/verify.py`
 ```python
 """Post-apply verification: offline re-evaluation, then live parity.
 
@@ -2372,7 +2372,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from segvet.apply import DEFAULT_RUN_DIR, ApplyError, cli_env, run_cli
+from condition.apply import DEFAULT_RUN_DIR, ApplyError, cli_env, run_cli
 
 VERIFY_LOG_NAME = "verify_log.jsonl"
 
@@ -2459,7 +2459,7 @@ def _matched_segment_keys(
     from flag_engine.engine import get_evaluation_result
 
     context: dict[str, Any] = {
-        "environment": {"key": "_segvet_verify", "name": "_segvet_verify"},
+        "environment": {"key": "_condition_verify", "name": "_condition_verify"},
         "identity": {
             "identifier": str(unit["identifier"]),
             "key": str(unit["identifier"]),
@@ -2571,7 +2571,7 @@ def verify(
     run_dir: str | Path = DEFAULT_RUN_DIR,
 ) -> VerifyReport:
     """Check the compiled policy offline over the population, then sample live."""
-    from segvet.harness import evaluate_population
+    from condition.harness import evaluate_population
 
     env = dict(env or cli_env())
     log_path = Path(run_dir) / VERIFY_LOG_NAME
@@ -2626,9 +2626,9 @@ def verify(
     return report
 ```
 
-`src/segvet/cli.py`
+`src/condition/cli.py`
 ```python
-"""Command-line entry point: thin dispatch over the segvet modules.
+"""Command-line entry point: thin dispatch over the condition modules.
 
 Each handler imports its module lazily, so ``--help`` and unrelated
 subcommands stay cheap. ``run``, ``replay`` and ``ingest`` forward their
@@ -2662,7 +2662,7 @@ def _add(
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="segvet", description="Vet Flagsmith segment changes before deploying."
+        prog="condition", description="Vet Flagsmith segment changes before deploying."
     )
     sub = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
 

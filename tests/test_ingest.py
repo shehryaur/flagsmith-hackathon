@@ -1,4 +1,4 @@
-"""segvet.ingest: dedupe/quarantine + metric attribution, mirroring Flagsmith's results_query.py."""
+"""condition.ingest: dedupe/quarantine + metric attribution, mirroring Flagsmith's results_query.py."""
 
 from __future__ import annotations
 
@@ -7,8 +7,8 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from segvet.flagsmith_api import experiment_propensities
-from segvet.ingest import (
+from condition.flagsmith_api import experiment_propensities
+from condition.ingest import (
     attribute_metrics,
     build_units,
     dedupe_exposures,
@@ -95,7 +95,7 @@ def test_occurrence_is_binary_count_and_mean_aggregations():
 
 
 def test_build_units_shape_traits_and_propensity():
-    from segvet.replay import TRAIT_TYPES
+    from condition.replay import TRAIT_TYPES
 
     rows = [expo("h00001", "womens", 1, '{"recency": 10, "history": 142, "mens": true, "womens": false,'
                  ' "zip_code": "Surburban", "newbie": false, "channel": "Phone", "history_segment": "2) $100 - $200"}'),
@@ -134,9 +134,9 @@ def test_experiment_propensities_from_rollout_config():
 # ---- integration (needs the local Flagsmith + replayed Hillstrom data) ---------------------
 
 def _pg_reachable() -> bool:
-    from segvet.flagsmith_api import config
+    from condition.flagsmith_api import config
 
-    dsn = config().get("SEGVET_PG_DSN") or os.environ.get("SEGVET_PG_DSN")
+    dsn = config().get("CONDITION_PG_DSN") or os.environ.get("CONDITION_PG_DSN")
     if not dsn:
         return False
     try:
@@ -148,13 +148,13 @@ def _pg_reachable() -> bool:
         return False
 
 
-@pytest.mark.skipif(not _pg_reachable(), reason="SEGVET_PG_DSN not reachable")
+@pytest.mark.skipif(not _pg_reachable(), reason="CONDITION_PG_DSN not reachable")
 def test_integration_hillstrom_units_match_csv():
-    from segvet.ingest import check_against_csv, load_units_from_flagsmith
+    from condition.ingest import check_against_csv, load_units_from_flagsmith
 
     units, stats = load_units_from_flagsmith()
     if stats["units"] == 0:
-        pytest.skip("no replayed events (run `python -m segvet.replay`)")
+        pytest.skip("no replayed events (run `python -m condition.replay`)")
     assert stats["quarantined"] == 0
     assert stats["units"] == 64000
     chk = check_against_csv(units)

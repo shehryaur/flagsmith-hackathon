@@ -1,13 +1,13 @@
 """Tiny HTTP client for the local self-hosted Flagsmith (SDK + Admin API), configured from `.env`.
 
-Used by `segvet.replay` and `segvet.ingest`. Values come from the process environment first,
+Used by `condition.replay` and `condition.ingest`. Values come from the process environment first,
 then from `<repo>/.env` (written by scripts/infra/bootstrap.py and experiment.py):
 
     FLAGSMITH_API_URL                  http://localhost:8000
     FLAGSMITH_CLIENT_ENVIRONMENT_KEY   client-side env key (X-Environment-Key for /api/v1/events/)
     FLAGSMITH_SERVER_KEY               server-side `ser.` key (trait persistence, env document)
     FLAGSMITH_ADMIN_TOKEN              DRF user token (Authorization: Token ...), used for experiments
-    FLAGSMITH_EXPERIMENT_ID, FLAGSMITH_FEATURE_NAME, SEGVET_PG_DSN, SEGVET_EVENTS_TABLE
+    FLAGSMITH_EXPERIMENT_ID, FLAGSMITH_FEATURE_NAME, CONDITION_PG_DSN, CONDITION_EVENTS_TABLE
 """
 
 from __future__ import annotations
@@ -43,11 +43,11 @@ def config() -> dict[str, str]:
     """`.env` values overridden by the process environment."""
     cfg = read_dotenv()
     for k, v in os.environ.items():
-        if k.startswith(("FLAGSMITH_", "SEGVET_")):
+        if k.startswith(("FLAGSMITH_", "CONDITION_")):
             cfg[k] = v
     cfg.setdefault("FLAGSMITH_API_URL", "http://localhost:8000")
     cfg.setdefault("FLAGSMITH_FEATURE_NAME", "email_campaign")
-    cfg.setdefault("SEGVET_EVENTS_TABLE", "experimentation_sdkexperimentationevent")
+    cfg.setdefault("CONDITION_EVENTS_TABLE", "experimentation_sdkexperimentationevent")
     return cfg
 
 

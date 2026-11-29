@@ -23,7 +23,7 @@ bool trait but never for IN - finding F5); ``IN`` against a bool value is reject
 
 The policy ``default`` is not a segment: it is the environment default value. ``compile_plan``
 says whether the environment default must change. ``certify_policy`` builds an environment
-document with the compiled segments and runs Flagsmith's engine (``segvet.harness``: official
+document with the compiled segments and runs Flagsmith's engine (``condition.harness``: official
 ``flagsmith.mappers`` + ``flag_engine``) over a population, comparing with the policy.
 """
 
@@ -112,7 +112,7 @@ def compile_rule(rule: Mapping[str, Any], trait_types: Mapping[str, type] | None
 
 
 def compile_policy(policy: Mapping[str, Any], feature: str, *, variant_values: Mapping[str, str] | None = None,
-                   trait_types: Mapping[str, type] | None = None, prefix: str = "segvet") -> list[SegmentSpec]:
+                   trait_types: Mapping[str, type] | None = None, prefix: str = "condition") -> list[SegmentSpec]:
     """Policy -> one SegmentSpec per Rule. ``override.value`` = the variant key (or
     ``variant_values[key]`` when the flag's value for a variant differs from its key)."""
     rules = policy.get("rules") or []
@@ -182,16 +182,16 @@ def to_environment_document(specs: Sequence[SegmentSpec], feature: str, default_
     """An environment document (``flagsmith environment document`` shape) with ``specs`` applied as
     fixed-value segment overrides. With ``base_doc`` the segments are appended to a copy of it."""
     doc = copy.deepcopy(dict(base_doc)) if base_doc else {
-        "api_key": "segvet-cert", "name": "segvet-cert", "id": 1, "allow_client_traits": True,
+        "api_key": "condition-cert", "name": "condition-cert", "id": 1, "allow_client_traits": True,
         "hide_disabled_flags": None, "hide_sensitive_data": False, "identity_overrides": [],
         "use_identity_composite_key_for_hashing": True, "use_identity_overrides_in_local_eval": False,
         "feature_states": [{"django_id": 1, "enabled": True, "featurestate_uuid": "00000000-0000-0000-0000-000000000001",
                             "feature": {"id": feature_id, "name": feature, "type": "STANDARD"},
                             "feature_segment": None, "feature_state_value": default_value,
                             "multivariate_feature_state_values": []}],
-        "project": {"id": 1, "name": "segvet-cert", "hide_disabled_flags": False, "enable_realtime_updates": False,
+        "project": {"id": 1, "name": "condition-cert", "hide_disabled_flags": False, "enable_realtime_updates": False,
                     "server_key_only_feature_ids": [],
-                    "organisation": {"id": 1, "name": "segvet", "feature_analytics": False,
+                    "organisation": {"id": 1, "name": "condition", "feature_analytics": False,
                                      "persist_trait_data": True, "stop_serving_flags": False},
                     "segments": []},
     }
@@ -216,11 +216,11 @@ def certify_policy(policy: Mapping[str, Any], units: Sequence[Mapping[str, Any]]
                    variant_values: Mapping[str, str] | None = None) -> dict[str, Any]:
     """Run Flagsmith's engine on the compiled segments for every unit; compare with the policy.
 
-    The policy's own assignment comes from ``segvet.gate_a.UnitIndex`` (per-condition engine
+    The policy's own assignment comes from ``condition.gate_a.UnitIndex`` (per-condition engine
     matcher + DNF composition); this checks the full path (document -> mappers -> engine ->
     override priority) agrees on every unit."""
-    from segvet.gate_a import UnitIndex
-    from segvet.harness import Evaluator
+    from condition.gate_a import UnitIndex
+    from condition.harness import Evaluator
 
     vv = dict(variant_values or {})
     specs = compile_policy(policy, feature, variant_values=vv)

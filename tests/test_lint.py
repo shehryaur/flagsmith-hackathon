@@ -1,11 +1,11 @@
-"""segvet.lint: every trap is checked against the real flag_engine first, then against lint."""
+"""condition.lint: every trap is checked against the real flag_engine first, then against lint."""
 
 from __future__ import annotations
 
 import pytest
 from flag_engine.engine import get_evaluation_result
 
-from segvet.lint import lint_document, lint_rules
+from condition.lint import lint_document, lint_rules
 
 
 def codes(findings):

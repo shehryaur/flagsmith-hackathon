@@ -1,4 +1,4 @@
-"""segvet.harness: offline evaluation over environment documents shaped exactly like
+"""condition.harness: offline evaluation over environment documents shaped exactly like
 `flagsmith environment document` output from Flagsmith 2.295.2 (see run/env.json)."""
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ import uuid
 import pytest
 from flag_engine.utils.hashing import get_hashed_percentage_for_object_ids
 
-from segvet.harness import (
+from condition.harness import (
     Evaluator,
     evaluate,
     evaluate_population,
@@ -147,7 +147,7 @@ def test_evaluator__does_not_mutate_document():
 
 def _live_ready() -> bool:
     return bool(shutil.which(os.path.expanduser("~/.local/bin/flagsmith"))) and os.path.exists(".env") and \
-        os.environ.get("SEGVET_LIVE", "1") != "0"
+        os.environ.get("CONDITION_LIVE", "1") != "0"
 
 
 @pytest.mark.skipif(not _live_ready(), reason="live Flagsmith not configured")

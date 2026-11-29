@@ -1,6 +1,6 @@
 """Shared helpers for scripts/infra/*.py: .env I/O, redaction, a tiny Admin API client.
 
-Not part of the segvet package on purpose (infra only). Stdlib + requests.
+Not part of the condition package on purpose (infra only). Stdlib + requests.
 """
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
-"""Activity log: every ``segvet`` command appends start/end events to run/activity.jsonl.
+"""Activity log: every ``condition`` command appends start/end events to run/activity.jsonl.
 
-The dashboard (``segvet dashboard``) tails this file, so running a command in the terminal
+The dashboard (``condition dashboard``) tails this file, so running a command in the terminal
 updates the page live. Logging never breaks a command: all errors are swallowed.
 """
 
@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-LOG = Path(os.environ.get("SEGVET_ACTIVITY", "run/activity.jsonl"))
+LOG = Path(os.environ.get("CONDITION_ACTIVITY", "run/activity.jsonl"))
 
 
 def _now() -> str:

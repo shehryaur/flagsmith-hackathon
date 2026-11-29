@@ -25,10 +25,10 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from segvet.data import CONTROL
-from segvet.gate_a import UnitIndex
-from segvet.prereg import Context
-from segvet.types import Condition, Policy, Rule, Unit
+from condition.data import CONTROL
+from condition.gate_a import UnitIndex
+from condition.prereg import Context
+from condition.types import Condition, Policy, Rule, Unit
 
 _OPS = {"EQUAL": "==", "GREATER_THAN_INCLUSIVE": ">=", "LESS_THAN": "<"}
 

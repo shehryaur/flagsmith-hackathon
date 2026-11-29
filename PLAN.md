@@ -1,6 +1,6 @@
 # PLAN.md (revision 3)
 
-**Project:** **Segment Vet**: a Flagsmith segment engineer that refuses to fool you.
+**Project:** **Condition**: a Flagsmith segment engineer that refuses to fool you.
 **Event:** Toggle Wars: The Flagsmith Experimentation Hackathon (deadline **Sun Nov 29, 20:00 IST = 06:30 PST**)
 **Tracks:** 03 (built on open-source, self-hosted Flagsmith) as the main track, plus 02 (agent with human approval) and 04 (agentskills.io skill on the Flagsmith CLI)
 **Status:** design final, nothing built. Written Sat Nov 28 00:50 PST, corrected after SubQ's turn-5 adversarial review of this file, following four earlier review rounds with SubQ `subq-savant-1.4` (full Flagsmith source in context each time) and code/engine verification by Claude. Transcripts in `research/`.
@@ -9,7 +9,7 @@
 
 ## 0. The pitch (what a judge reads in 15 seconds)
 
-> Point Segment Vet at a real Flagsmith experiment. It engineers candidate segments (who should get which variant), tests every one on held-out customers it never saw, and **refuses the ones that don't hold up, showing the number that killed them**. For the survivors, it runs Flagsmith's own engine over every user before writing anything, catching what Flagsmith won't tell you: users silently reshuffled out of a running test, conditions that can never match, and rules your server and your Node SDK disagree on. A human approves the survivors; it applies them through the `flagsmith` CLI. Most targeting tools show you the in-sample win. This one shows you why it usually isn't real.
+> Point Condition at a real Flagsmith experiment. It engineers candidate segments (who should get which variant), tests every one on held-out customers it never saw, and **refuses the ones that don't hold up, showing the number that killed them**. For the survivors, it runs Flagsmith's own engine over every user before writing anything, catching what Flagsmith won't tell you: users silently reshuffled out of a running test, conditions that can never match, and rules your server and your Node SDK disagree on. A human approves the survivors; it applies them through the `flagsmith` CLI. Most targeting tools show you the in-sample win. This one shows you why it usually isn't real.
 
 ---
 
@@ -44,7 +44,7 @@ Dataset: **Hillstrom MineThatData E-Mail Analytics** (64,000 real customers, ran
 | Targeted (`womens==1`→W, else M) vs **all Men's** | **−0.0052** (95% CI −0.0107 to +0.0003): **does not win** |
 | Targeted vs a random Men's/Women's split | +0.0105 (CI +0.0070 to +0.0140): wins only if both campaigns must go out |
 
-**Honest reading:** on Hillstrom the correct global answer is "send everyone the Men's email; don't segment". A segment survives only for a narrower, real decision: *given we're running the Women's campaign, who should get it?* The demo must state the decision context up front. Segment Vet saying "don't segment" on the global question is the product working, not failing.
+**Honest reading:** on Hillstrom the correct global answer is "send everyone the Men's email; don't segment". A segment survives only for a narrower, real decision: *given we're running the Women's campaign, who should get it?* The demo must state the decision context up front. Condition saying "don't segment" on the global question is the product working, not failing.
 
 ### 2.2 Flagsmith behaviour that Gate B checks
 
@@ -71,7 +71,7 @@ Also verified: segment limits (depth 2, 100 conditions, 1000-char values, 500 se
 ### 3.1 One pipeline, one report card
 
 ```
-segvet run --experiment <id|file> --objective "visit - 0.02*sent" --min-effect 0.01
+condition run --experiment <id|file> --objective "visit - 0.02*sent" --min-effect 0.01
 ```
 
 Every candidate becomes one row; that's the whole UI:
@@ -116,8 +116,8 @@ Every candidate becomes one row; that's the whole UI:
 
 ### 3.4 Where AI is and isn't
 
-- **Is:** optional candidate generator; the coding agent driving the skill (runs `segvet`, reads `--json`, explains, stops for approval).
-- **Isn't:** labels, effect estimates, verdicts, or safety checks. Those are randomized data + statistics + Flagsmith's engine. CI greps `src/segvet/` for model calls.
+- **Is:** optional candidate generator; the coding agent driving the skill (runs `condition`, reads `--json`, explains, stops for approval).
+- **Isn't:** labels, effect estimates, verdicts, or safety checks. Those are randomized data + statistics + Flagsmith's engine. CI greps `src/condition/` for model calls.
 - **Cost:** the core is local, deterministic code (20,000 engine evaluations take seconds). Agent use is a few small calls per run; `--json`/`--jq` keeps payloads small (measured for Track 04).
 
 ### 3.5 Honesty rules for the demo
@@ -156,7 +156,7 @@ prereg.py ─► candidates.py (search | llm) ─► gate_a.py (IPS, CI, multipl
 | `gate_a.py` | IPS/DR estimates, CIs, Holm/BH correction, power and wait estimate; imports `stats.py` math where usable |
 | `gate_b.py` | Diff runner + checks F1–F7, F10; F2 compares Python semantics against SDK regex behaviour documented from source (labelled "from source, not executed" unless that SDK is actually run) |
 | `apply.py` | Only calls the CLI; refuses without `approved_plan.json` |
-| `skills/segment-vet/SKILL.md` | Agent workflow: run → read report JSON → explain → **stop for approval** → apply → verify |
+| `skills/condition/SKILL.md` | Agent workflow: run → read report JSON → explain → **stop for approval** → apply → verify |
 
 ---
 
@@ -183,9 +183,9 @@ If time runs short, ship 0–2 + 6–7 as a "safety gate for any Flagsmith chang
 | Time | Screen | Line |
 |---|---|---|
 | 0:00–0:15 | Self-hosted Flagsmith: 64,000 identities with real traits; experiment with 3 email variants | "A real experiment: 64,000 customers randomly assigned three emails. Real 2008 data, replayed into Flagsmith today." |
-| 0:15–0:40 | `segvet run --context global` → report card; the 237-cell tree: in-sample vs. held-out; verdict "ship Men's email to everyone" | "The best-looking segmentation wins big on the data it learned from. On customers it never saw, it loses. The honest answer: don't segment. Send everyone the Men's email." |
+| 0:15–0:40 | `condition run --context global` → report card; the 237-cell tree: in-sample vs. held-out; verdict "ship Men's email to everyone" | "The best-looking segmentation wins big on the data it learned from. On customers it never saw, it loses. The honest answer: don't segment. Send everyone the Men's email." |
 | 0:40–1:00 | The LLM's segments: refused (no gain / not enough data, with n required) | "The AI had ideas too. Same test, no exceptions." |
-| 1:00–1:15 | `segvet run --context "womens-campaign, cost per send"` → `womens == 1` passes with CI and send savings | "A narrower question: we're running the Women's campaign anyway, so who should get it? Here a segment is real: most of the lift, far fewer emails." |
+| 1:00–1:15 | `condition run --context "womens-campaign, cost per send"` → `womens == 1` passes with CI and send savings | "A narrower question: we're running the Women's campaign anyway, so who should get it? Here a segment is real: most of the lift, far fewer emails." |
 | 1:15–1:40 | First deploy plan: override on the running experiment's flag → Gate B: N users reshuffled, split would stop; BLOCKED; tool proposes the safe deploy | "Before writing anything, it ran Flagsmith's own engine on every customer. Its own first plan would have broken the experiment. Blocked." |
 | 1:40–1:55 | Bonus findings on the project: `"0012345"` never matches; regex server ≠ Node | "Same pass: a rule that can never match, and one your server and your app disagree on." |
 | 1:55–2:15 | `[y/N]` → `y`; real CLI writes; re-audit clean; 50/50 live parity | "A human approves. Written through the CLI. Offline equals the live API." |
@@ -196,7 +196,7 @@ If time runs short, ship 0–2 + 6–7 as a "safety gate for any Flagsmith chang
 ## 7. Submission checklist
 
 - [ ] Public repo (checked logged-out), MIT
-- [ ] README: pitch, delete-Flagsmith argument, quickstart (`docker compose up`, replay, `segvet run`), the report card, **where AI is and isn't**, the findings table with repro scripts, honest limitations (replayed data, SDK regex semantics read from source unless executed)
+- [ ] README: pitch, delete-Flagsmith argument, quickstart (`docker compose up`, replay, `condition run`), the report card, **where AI is and isn't**, the findings table with repro scripts, honest limitations (replayed data, SDK regex semantics read from source unless executed)
 - [ ] `scripts/findings/*` reproduce every **executed** finding (currently F1–F6) with one command each; code-only findings (F7–F11) get a live-instance repro or are marked "from code"
 - [ ] Video 2–3 min, linked
 - [ ] No secrets in history; `.env.example`

@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import pytest
 
-from segvet import candidates as cand
-from segvet import gate_a, prereg
-from segvet.data import load_csv, load_units
-from segvet.types import Policy
+from condition import candidates as cand
+from condition import gate_a, prereg
+from condition.data import load_csv, load_units
+from condition.types import Policy
 
 TOL, CI_TOL = 0.0005, 0.001
 

@@ -19,7 +19,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from live_common import live_evaluate_many, pull_document
 
-from segvet.harness import Evaluator, load_persisted_population
+from condition.harness import Evaluator, load_persisted_population
 
 
 def main(argv: list[str] | None = None) -> int:

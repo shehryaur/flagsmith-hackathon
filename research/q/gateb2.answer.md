@@ -1,5 +1,5 @@
 ```python
-# src/segvet/lint.py
+# src/condition/lint.py
 """Static analysis of Flagsmith segment rules.
 
 Offline by design: nothing here evaluates a flag, so it can only flag rules
@@ -320,7 +320,7 @@ def _coercion_changes(value: str) -> bool:
 # tests/test_lint.py
 import pytest
 
-from segvet.lint import lint_rules
+from condition.lint import lint_rules
 
 
 def codes(findings):

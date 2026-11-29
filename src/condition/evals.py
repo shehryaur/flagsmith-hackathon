@@ -1,4 +1,4 @@
-"""BEFORE vs AFTER evaluation: segment search without Segment Vet vs with it.
+"""BEFORE vs AFTER evaluation: segment search without Condition vs with it.
 
 Two evals, both on the real Hillstrom data with ground truth known **by construction**, no
 model calls, every number computed here:
@@ -24,18 +24,18 @@ model calls, every number computed here:
       analyst, not Flagsmith (Flagsmith does not search segments). ``naive_search_only`` drops
       the deliberately overfit fine-cell candidate.
     * ``simple_holdout`` / ``holdout_ttest``: what a competent analyst would do, on the same
-      split and train candidates as Segment Vet: best train candidate, ship if its held-out
+      split and train candidates as Condition: best train candidate, ship if its held-out
       gain > 0 / if one one-sided test of it has p < 0.05.
-    * ``segvet``: Gate A as shipped (seeded split, candidates from train only, held-out Hajek
+    * ``condition``: Gate A as shipped (seeded split, candidates from train only, held-out Hajek
       IPS, paired bootstrap, Holm). Shipped = the recommended PASS candidate.
 
 ``eval_gate_b.json`` - "silent breaks caught"
     A suite of concrete changes to the real environment document (``run/env_before.json``:
     ``email_campaign`` with the running Hillstrom experiment). For each: the population is the
-    64,000 Hillstrom customers, Flagsmith's engine (via ``segvet.harness``) is run before and
+    64,000 Hillstrom customers, Flagsmith's engine (via ``condition.harness``) is run before and
     after, and the number of users whose outcome differs from what the change reads like is
-    counted (``users_affected``). Segment Vet = ``gate_b.check_change`` + ``lint.lint_rules`` on
-    the changed segment (what ``segvet approve`` runs). This is a known-trap regression suite:
+    counted (``users_affected``). Condition = ``gate_b.check_change`` + ``lint.lint_rules`` on
+    the changed segment (what ``condition approve`` runs). This is a known-trap regression suite:
     the traps were written by the team that wrote the checks, after finding these bugs, so it
     cannot measure detection of unknown problems. An *alarm* is any ``block`` finding, or a
     ``warn`` with a trap code (any code except ``FLIP``, the neutral diff Gate B emits for
@@ -58,7 +58,7 @@ from typing import Any
 
 import numpy as np
 
-from segvet.types import Policy, Unit
+from condition.types import Policy, Unit
 
 OUT_DIR = Path("run/evals")
 ENV_DOC = Path("run/env_before.json")
@@ -118,7 +118,7 @@ def plant(units: Sequence[Unit], pred: Pred, arm: str, delta: float, rng: np.ran
 
 
 def split(units: Sequence[Unit], seed: int, test_frac: float = 0.5) -> tuple[list[Unit], list[Unit]]:
-    """Same seeded split as ``segvet.prereg.prereg`` (sorted ids, permutation), without writing files."""
+    """Same seeded split as ``condition.prereg.prereg`` (sorted ids, permutation), without writing files."""
     ids = sorted(u["identifier"] for u in units)
     order = np.random.default_rng(seed).permutation(len(ids))
     test_ids = {ids[i] for i in order[:round(len(ids) * test_frac)]}
@@ -146,8 +146,8 @@ def naive_picks(units: Sequence[Unit], ctx: Any) -> dict[str, dict[str, Any]]:
     """No holdout: candidates and their gains computed in-sample on all the data. Returns the
     pick with every candidate (``naive``) and without the overfit fine-cell tree
     (``naive_search_only``), from one candidate generation."""
-    from segvet.candidates import generate_candidates
-    from segvet.gate_a import Design, estimate
+    from condition.candidates import generate_candidates
+    from condition.gate_a import Design, estimate
 
     pols = generate_candidates(units, ctx)
     d = Design(units)
@@ -169,13 +169,13 @@ def holdout_picks(units: Sequence[Unit], ctx: Any, seed: int, n_boot: int, alpha
       held-out gain vs the best train-chosen baseline is > 0.
     * ``holdout_ttest``: same pick, ship if the one-sided p-value of that held-out gain is < alpha
       (single test: no multiplicity correction, no other baselines, no min effect).
-    * ``segvet``: Gate A as shipped (Holm over all candidates, intersection-union over all
+    * ``condition``: Gate A as shipped (Holm over all candidates, intersection-union over all
       baselines); shipped = the recommended PASS candidate.
 
     ``held_out_gain_vs_train_baseline`` is the same quantity for all three (test-half gain vs the
     baseline chosen on train), so ``shipped_positive_held_out`` is comparable across them."""
-    from segvet.candidates import generate_candidates
-    from segvet.gate_a import run_gate_a
+    from condition.candidates import generate_candidates
+    from condition.gate_a import run_gate_a
 
     train, test = split(units, seed)
     pols = generate_candidates(train, ctx)
@@ -208,12 +208,12 @@ def holdout_picks(units: Sequence[Unit], ctx: Any, seed: int, n_boot: int, alpha
           "ci": row["gate_a"].get("ci") if row else None,
           "held_out_gain_vs_train_baseline": vs_bb(rec["policy"])[0] if row else None,
           "best_candidate": max(cand_rows, key=lambda r: r["gate_a"]["gain"])["candidate"]}
-    return {"simple_holdout": simple, "holdout_ttest": ttest, "segvet": sv}
+    return {"simple_holdout": simple, "holdout_ttest": ttest, "condition": sv}
 
 
 def coverage(policy: Policy, units: Sequence[Unit], pred: Pred, arm: str, index: Any = None) -> tuple[float, float]:
     """(share of segment served ``arm``, share of non-segment served ``arm``) via the engine matcher."""
-    from segvet.gate_a import UnitIndex
+    from condition.gate_a import UnitIndex
 
     served = (index or UnitIndex(units)).assign(policy)
     seg = np.array([pred(u["traits"]) for u in units])
@@ -230,16 +230,16 @@ LABELS = {
     "naive_search_only": "no holdout (in-sample pick), search candidates only (no overfit fine-cell tree)",
     "simple_holdout": "simple holdout",
     "holdout_ttest": "holdout + one t-test",
-    "segvet": "Segment Vet",
+    "condition": "Condition",
 }
 METHODS = tuple(LABELS)
 
 
 def run_gate_a_eval(trials: int = 100, seed: int = 7, n_boot: int = 2000, units: Sequence[Unit] | None = None,
                     n_examples: int = 5) -> dict[str, Any]:
-    from segvet.data import load_csv
-    from segvet.gate_a import UnitIndex
-    from segvet.prereg import CONTEXTS
+    from condition.data import load_csv
+    from condition.gate_a import UnitIndex
+    from condition.prereg import CONTEXTS
 
     t0 = time.time()
     units = list(units) if units is not None else load_csv()
@@ -325,13 +325,13 @@ def run_gate_a_eval(trials: int = 100, seed: int = 7, n_boot: int = 2000, units:
                     if "p_one_sided" in pk:
                         ex[k]["p_one_sided"] = round(pk["p_one_sided"], 5)
             claimed.append(picks["naive"]["in_sample_gain"])
-            if picks["segvet"]["shipped"]:
-                sv_gains.append(picks["segvet"]["held_out_gain"])
-            for v, n in picks["segvet"]["verdicts"].items():
+            if picks["condition"]["shipped"]:
+                sv_gains.append(picks["condition"]["held_out_gain"])
+            for v, n in picks["condition"]["verdicts"].items():
                 verdict_tot[v] = verdict_tot.get(v, 0) + n
-            ex["segvet"].update({"verdicts": picks["segvet"]["verdicts"],
-                                 "held_out_gain_vs_binding_baseline": picks["segvet"]["held_out_gain"],
-                                 "ci": picks["segvet"]["ci"]})
+            ex["condition"].update({"verdicts": picks["condition"]["verdicts"],
+                                 "held_out_gain_vs_binding_baseline": picks["condition"]["held_out_gain"],
+                                 "ci": picks["condition"]["ci"]})
             if t in ex_at:
                 examples.append(ex)
 
@@ -359,8 +359,8 @@ def run_gate_a_eval(trials: int = 100, seed: int = 7, n_boot: int = 2000, units:
             **{k: block(k) for k in METHODS},
             "naive_claimed_in_sample_gain": {"mean": float(np.mean(claimed)), "min": float(np.min(claimed)),
                                              "max": float(np.max(claimed))},
-            "segvet_verdicts_all_candidates": verdict_tot,
-            "segvet_shipped_held_out_gain": ({"mean": float(np.mean(sv_gains)), "min": float(np.min(sv_gains)),
+            "condition_verdicts_all_candidates": verdict_tot,
+            "condition_shipped_held_out_gain": ({"mean": float(np.mean(sv_gains)), "min": float(np.min(sv_gains)),
                                               "max": float(np.max(sv_gains)), "n": len(sv_gains),
                                               "note": "held-out gain vs the binding baseline on the test half the "
                                                       "policy was not chosen on"} if sv_gains else None),
@@ -392,7 +392,7 @@ def run_gate_a_eval(trials: int = 100, seed: int = 7, n_boot: int = 2000, units:
             "outcomes some other way counts as not correct; shipped_positive_held_out counts ships whose held-out "
             "gain vs the train-chosen best baseline is > 0, for the three holdout workflows. "
             "WORKFLOWS (all see the same world each trial): "
-            "NO HOLDOUT (in-sample pick; key 'naive'): candidates from segvet.candidates.generate_candidates on ALL "
+            "NO HOLDOUT (in-sample pick; key 'naive'): candidates from condition.candidates.generate_candidates on ALL "
             "the data, ship the best in-sample gain over the best single-arm baseline if > 0 - a worst-case analyst, "
             "not Flagsmith itself (Flagsmith does not search segments). 'naive_search_only' is the same without the "
             "deliberately overfit fine-cell candidate. The next three share ONE seeded 50/50 split (identical to "
@@ -400,7 +400,7 @@ def run_gate_a_eval(trials: int = 100, seed: int = 7, n_boot: int = 2000, units:
             "tree excluded), ship if its held-out gain vs the baseline chosen on train is > 0. HOLDOUT + ONE T-TEST: "
             "same pick, ship if the one-sided p-value of that held-out gain is < 0.05 (z statistic with the paired-"
             "bootstrap SE, equivalent to a t-test at n ~ 32,000; no multiplicity correction, no other baselines, no "
-            "min effect). SEGMENT VET: segvet.gate_a.run_gate_a as shipped (held-out Hajek IPS, paired bootstrap, "
+            "min effect). CONDITION: condition.gate_a.run_gate_a as shipped (held-out Hajek IPS, paired bootstrap, "
             "Holm over all candidates, intersection-union over all baselines, alpha 0.05); shipped = the recommended "
             "PASS candidate."),
         "trials": trials, "trials_are_independent_datasets": False, "n_boot": n_boot, "seed": seed,
@@ -417,13 +417,13 @@ def real_data_result(path: Path = REPORT, n_boot: int = 2000) -> dict[str, Any]:
     """What happened on the real data: the best in-sample candidate's train gain vs held-out gain."""
     if path.exists():
         rep = json.loads(path.read_text())
-        src = f"{path} (segvet run, source {rep.get('source', {}).get('source')}, seed {rep.get('seed')})"
+        src = f"{path} (condition run, source {rep.get('source', {}).get('source')}, seed {rep.get('seed')})"
     else:  # recompute on the CSV with the default seed, no files written
-        from segvet.data import load_csv
-        from segvet.prereg import CONTEXTS
+        from condition.data import load_csv
+        from condition.prereg import CONTEXTS
 
-        from segvet.candidates import generate_candidates
-        from segvet.gate_a import run_gate_a
+        from condition.candidates import generate_candidates
+        from condition.gate_a import run_gate_a
 
         units = load_csv()
         tr, te = split(units, 7)
@@ -460,7 +460,7 @@ SERIALIZER_BASIS = ("Flagsmith Core validates segment conditions for structure a
 
 
 def population(units: Sequence[Unit] | None = None, limit: int | None = None) -> list[dict[str, Any]]:
-    from segvet.data import load_csv
+    from condition.data import load_csv
 
     units = list(units) if units is not None else load_csv()
     if limit:
@@ -667,9 +667,9 @@ _SEV = {"block": 2, "warn": 1, "info": 0}
 
 
 def run_case(case: Mapping[str, Any], pop: Sequence[Mapping[str, Any]], trait_types: Mapping[str, str]) -> dict[str, Any]:
-    from segvet import harness
-    from segvet.gate_b import check_change
-    from segvet.lint import lint_rules
+    from condition import harness
+    from condition.gate_b import check_change
+    from condition.lint import lint_rules
 
     # ---- ground truth: Flagsmith's engine over the population ----------------------------------
     after = harness.evaluate_population(case["after"], pop)
@@ -695,7 +695,7 @@ def run_case(case: Mapping[str, Any], pop: Sequence[Mapping[str, Any]], trait_ty
                   "missed": int(sum(w and not g for w, g in zip(want, got))),
                   "wrongly_on": int(sum(g and not w for w, g in zip(want, got)))}
 
-    # ---- Segment Vet: Gate B + lint, as `segvet approve` runs them -------------------------------
+    # ---- Condition: Gate B + lint, as `condition approve` runs them -------------------------------
     rep = check_change(case["before"], case["after"], pop)
     lint = lint_rules(case["rules"], trait_types) if case["rules"] else []
     findings = [{"source": "gate_b", **f} for f in rep["findings"]] + [{"source": "lint", **f} for f in lint]
@@ -717,7 +717,7 @@ def run_case(case: Mapping[str, Any], pop: Sequence[Mapping[str, Any]], trait_ty
              "expected_from_code": "accepted without warning",
              "basis": "API serializer + engine code; dashboard UI not checked", "detail": case["basis"],
              "evidence": case["evidence"]}),
-        "segvet": {
+        "condition": {
             "caught": bool(alarms), "blocked": blocked,
             "severity": severity, "code": top["code"] if top else None,
             "expected_code": exp, "expected_code_found": bool(exp) and any(f["code"] == exp for f in alarms),
@@ -733,7 +733,7 @@ def run_case(case: Mapping[str, Any], pop: Sequence[Mapping[str, Any]], trait_ty
 
 def run_gate_b_eval(units: Sequence[Unit] | None = None, limit: int | None = None,
                     doc_path: Path = ENV_DOC) -> dict[str, Any]:
-    from segvet import harness
+    from condition import harness
 
     t0 = time.time()
     base = harness.load_document(doc_path)
@@ -743,7 +743,7 @@ def run_gate_b_eval(units: Sequence[Unit] | None = None, limit: int | None = Non
     ids = {r["id"]: r.pop("_affected_ids") for r in rows}
     harm = [r for r in rows if r["truth"] == "harmful"]
     safe = [r for r in rows if r["truth"] == "safe"]
-    caught = [r for r in harm if r["segvet"]["caught"]]
+    caught = [r for r in harm if r["condition"]["caught"]]
     return {
         "kind": "gate_b_eval", "generated_at": _now(),
         "suite": "known-trap regression suite",
@@ -752,7 +752,7 @@ def run_gate_b_eval(units: Sequence[Unit] | None = None, limit: int | None = Non
             "Hillstrom experiment and its experiment-1-rollout override). Targeting cases add a segment override to "
             "a pre-existing plain feature 'eval_banner' (off for everyone). Population: Hillstrom customers' real "
             f"traits ({len(pop):,} units) + 2 derived traits. {DERIVED_TRAITS} users_affected is computed with "
-            "Flagsmith's engine (segvet.harness = SDK mappers + flag_engine). Segment Vet = gate_b.check_change + "
+            "Flagsmith's engine (condition.harness = SDK mappers + flag_engine). Condition = gate_b.check_change + "
             "lint.lint_rules on the changed segment. caught = any block finding, or a warn finding with a trap code "
             "(FLIP excluded: it is the neutral before/after diff emitted for every change); the same rule decides "
             "false alarms on safe changes (false_alarms = blocks or trap-code warns); safe_with_any_warning also counts "
@@ -764,20 +764,20 @@ def run_gate_b_eval(units: Sequence[Unit] | None = None, limit: int | None = Non
         "cases": rows,
         "summary": {
             "harmful": len(harm), "caught": len(caught),
-            "blocked": sum(r["segvet"]["blocked"] for r in harm),
-            "expected_code_found": sum(r["segvet"]["expected_code_found"] for r in harm),
-            "missed": [r["id"] for r in harm if not r["segvet"]["caught"]],
-            "safe": len(safe), "false_alarms": sum(r["segvet"]["caught"] for r in safe),
-            "false_alarm_ids": [r["id"] for r in safe if r["segvet"]["caught"]],
+            "blocked": sum(r["condition"]["blocked"] for r in harm),
+            "expected_code_found": sum(r["condition"]["expected_code_found"] for r in harm),
+            "missed": [r["id"] for r in harm if not r["condition"]["caught"]],
+            "safe": len(safe), "false_alarms": sum(r["condition"]["caught"] for r in safe),
+            "false_alarm_ids": [r["id"] for r in safe if r["condition"]["caught"]],
             "safe_with_mismatch": [r["id"] for r in safe if r["users_affected"]],
-            "safe_with_neutral_flip_warn": sum(any(x.startswith("FLIP/warn") for x in r["segvet"]["all_findings"])
+            "safe_with_neutral_flip_warn": sum(any(x.startswith("FLIP/warn") for x in r["condition"]["all_findings"])
                                                for r in safe),
-            "safe_with_any_warning": sum(r["segvet"]["any_warning"] for r in safe),
-            "safe_with_any_warning_ids": [r["id"] for r in safe if r["segvet"]["any_warning"]],
+            "safe_with_any_warning": sum(r["condition"]["any_warning"] for r in safe),
+            "safe_with_any_warning_ids": [r["id"] for r in safe if r["condition"]["any_warning"]],
             "distinct_users_at_risk": len(set().union(*(ids[r["id"]] for r in harm))),
-            "distinct_users_hit_by_blocked_traps": len(set().union(*(ids[r["id"]] for r in harm if r["segvet"]["blocked"]))),
+            "distinct_users_hit_by_blocked_traps": len(set().union(*(ids[r["id"]] for r in harm if r["condition"]["blocked"]))),
             "distinct_users_hit_by_caught_traps": len(set().union(*(ids[r["id"]] for r in caught))),
-            "distinct_users_hit_by_warn_only_traps": len(set().union(*(ids[r["id"]] for r in caught if not r["segvet"]["blocked"]))),
+            "distinct_users_hit_by_warn_only_traps": len(set().union(*(ids[r["id"]] for r in caught if not r["condition"]["blocked"]))),
             "users_note": "distinct = union of identifiers over the harmful cases; per-case counts are in cases[].users_affected",
             "flagsmith_alone_observed_live": [r["id"] for r in harm if r["flagsmith_alone"]["observed_live"]],
             "flagsmith_alone_observed_live_warned": sum(bool(r["flagsmith_alone"]["warned"]) for r in harm
@@ -817,9 +817,9 @@ def summarize(a: Mapping[str, Any] | None, b: Mapping[str, Any] | None) -> str:
         s = b["summary"]
         lines.append(f"Gate B known-trap regression suite ({b['population']:,} users, {b['seconds']} s)")
         for c in b["cases"]:
-            sv = c["segvet"]
+            sv = c["condition"]
             lines.append(f"  {c['id']:<26} {c['truth']:<8} affected {c['users_affected']:>6}  "
-                         f"segvet {'CAUGHT' if sv['caught'] else '-':<6} {sv['code'] or '':<14} {sv['severity'] or ''}")
+                         f"condition {'CAUGHT' if sv['caught'] else '-':<6} {sv['code'] or '':<14} {sv['severity'] or ''}")
         lines.append(f"  harmful {s['harmful']}, caught {s['caught']} (blocked {s['blocked']}), missed {s['missed']}; "
                      f"safe {s['safe']}, false alarms {s['false_alarms']}, safe with any warning "
                      f"{s['safe_with_any_warning']}; distinct users at risk {s['distinct_users_at_risk']:,}, in blocked traps "
@@ -828,7 +828,7 @@ def summarize(a: Mapping[str, Any] | None, b: Mapping[str, Any] | None) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Evals on real data: segment search without vs with Segment Vet (Gate A); known-trap regression suite (Gate B)")
+    ap = argparse.ArgumentParser(description="Evals on real data: segment search without vs with Condition (Gate A); known-trap regression suite (Gate B)")
     ap.add_argument("--trials", type=int, default=100, help="trials per Gate A scenario")
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--n-boot", type=int, default=2000)
@@ -839,7 +839,7 @@ def main(argv: list[str] | None = None) -> int:
     out = Path(a.out_dir)
     ra = rb = None
     if a.only in (None, "gate_a"):
-        from segvet.data import load_csv
+        from condition.data import load_csv
 
         ra = run_gate_a_eval(a.trials, a.seed, a.n_boot, units=load_csv())
         _write(out / "eval_gate_a.json", ra)

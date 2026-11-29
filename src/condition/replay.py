@@ -18,12 +18,12 @@ stamped after a refresh's as_of are not counted). Metric events follow their exp
 1-3 ms, which keeps them after that identity's first exposure (results_query.py attribution)
 and before the next identity's exposure.
 
-    uv run python -m segvet.replay                  # full replay (skips identities already in the DB)
-    uv run python -m segvet.replay --limit 500      # first 500 rows only
-    uv run python -m segvet.replay --purge          # delete events for the prefix first, then replay
-    uv run python -m segvet.replay --refresh --wait # also queue exposures/results refresh and print results
-    uv run python -m segvet.replay --persist-identities 2000   # also persist 2000 identities + traits
-    uv run python -m segvet.replay --verify-only    # just refresh (if allowed) and check Flagsmith's results
+    uv run python -m condition.replay                  # full replay (skips identities already in the DB)
+    uv run python -m condition.replay --limit 500      # first 500 rows only
+    uv run python -m condition.replay --purge          # delete events for the prefix first, then replay
+    uv run python -m condition.replay --refresh --wait # also queue exposures/results refresh and print results
+    uv run python -m condition.replay --persist-identities 2000   # also persist 2000 identities + traits
+    uv run python -m condition.replay --verify-only    # just refresh (if allowed) and check Flagsmith's results
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from segvet.flagsmith_api import (
+from condition.flagsmith_api import (
     REFRESH_THROTTLE_SECONDS,
     ROOT,
     Flagsmith,
@@ -85,7 +85,7 @@ def load_rows(path: Path = CSV_PATH, limit: int | None = None) -> list[dict]:
 
 
 def unit_events(row: dict, ident: str, t_ms: int, feature: str) -> list[dict]:
-    meta = {"source": "segvet-replay", "dataset": "hillstrom-2008", "row": row["rownum"]}
+    meta = {"source": "condition-replay", "dataset": "hillstrom-2008", "row": row["rownum"]}
     ev = [{"event": "$flag_exposure", "feature_name": feature, "identifier": ident,
            "value": row["arm"], "traits": row["traits"], "timestamp": t_ms, "metadata": meta}]
     if row["visit"]:
@@ -114,14 +114,14 @@ def batches(groups: list[list[dict]], target: int = BATCH_TARGET_BYTES):
 
 def existing_identifiers(cfg: dict, prefix: str) -> set[str] | None:
     """Identifiers that already have an exposure for this env/feature (None if the DB is unreachable)."""
-    dsn = cfg.get("SEGVET_PG_DSN")
+    dsn = cfg.get("CONDITION_PG_DSN")
     if not dsn:
         return None
     try:
         import psycopg
         with psycopg.connect(dsn, connect_timeout=3) as conn:
             rows = conn.execute(
-                f"select distinct identifier from {cfg['SEGVET_EVENTS_TABLE']} "
+                f"select distinct identifier from {cfg['CONDITION_EVENTS_TABLE']} "
                 "where environment_key = %s and event = '$flag_exposure' and feature_name = %s "
                 "and identifier like %s",
                 (cfg["FLAGSMITH_CLIENT_ENVIRONMENT_KEY"], cfg["FLAGSMITH_FEATURE_NAME"], prefix + "%"),

@@ -1,8 +1,8 @@
-# Segment Vet
+# Condition
 
 **A Flagsmith segment engineer that refuses to fool you.** Built on self-hosted open-source Flagsmith for *Toggle Wars* (Track 03, plus 02 and 04).
 
-Point Segment Vet at a real Flagsmith experiment. It engineers candidate segments (who should get which variant), tests every one on held-out customers it never saw, and **refuses the ones that don't hold up, showing the number that killed them**. Before writing anything, it runs **Flagsmith's own engine over every user** and blocks changes that would silently break things: users reshuffled out of a running test, rules that can never match, the server and an SDK disagreeing. A human approves; it applies through the `flagsmith` CLI, verifies against the live API, and can roll back exactly what it wrote.
+Point Condition at a real Flagsmith experiment. It engineers candidate segments (who should get which variant), tests every one on held-out customers it never saw, and **refuses the ones that don't hold up, showing the number that killed them**. Before writing anything, it runs **Flagsmith's own engine over every user** and blocks changes that would silently break things: users reshuffled out of a running test, rules that can never match, the server and an SDK disagreeing. A human approves; it applies through the `flagsmith` CLI, verifies against the live API, and can roll back exactly what it wrote.
 
 > Most targeting tools show you the in-sample win. This one shows you why it usually isn't real. **It refuses more than it ships.**
 
@@ -20,15 +20,15 @@ Gate B predicts how many users a change will push out of a running experiment. F
 | 4 (next day, dashboard session) | 567 | **567** |
 | 5 | 551 | **551** |
 
-5 of 5 live runs exact. Flagsmith shows that number but can't explain it. Segment Vet predicts it before you click save and names the cause (*"553 moved from segment 'experiment-7-rollout' (seed 28) to 'segvet-f1x-womens' (seed 29)"*). Reproduce: `uv run python scripts/findings/live_f1_excluded.py`.
+5 of 5 live runs exact. Flagsmith shows that number but can't explain it. Condition predicts it before you click save and names the cause (*"553 moved from segment 'experiment-7-rollout' (seed 28) to 'condition-f1x-womens' (seed 29)"*). Reproduce: `uv run python scripts/findings/live_f1_excluded.py`.
 
 Offline engine vs live `flagsmith evaluate`: **2000/2000** identical (value, variant, enabled, reason).
 
 ## 2. The data and the honest verdicts
 
-**Hillstrom MineThatData**: 64,000 real customers randomly sent a Men's email, a Women's email, or nothing (2008). **Replayed** into self-hosted Flagsmith as experiment exposures and events, with timestamps moved to now. Flagsmith's own experiment results reproduce the CSV exactly (control 0.1062 / mens 0.1828 / womens 0.1514 visit rate, 0 excluded). Segment Vet then reads the units back **from Flagsmith's own Postgres events table**.
+**Hillstrom MineThatData**: 64,000 real customers randomly sent a Men's email, a Women's email, or nothing (2008). **Replayed** into self-hosted Flagsmith as experiment exposures and events, with timestamps moved to now. Flagsmith's own experiment results reproduce the CSV exactly (control 0.1062 / mens 0.1828 / womens 0.1514 visit rate, 0 excluded). Condition then reads the units back **from Flagsmith's own Postgres events table**.
 
-`segvet run --source flagsmith --context global --seed 7`: 32k train / 32k held out, objective = visit.
+`condition run --source flagsmith --context global --seed 7`: 32k train / 32k held out, objective = visit.
 
 | Candidate | In-sample gain | Held-out gain vs all Men's (95% CI) | Verdict |
 |---|---:|---|---|
@@ -70,8 +70,8 @@ Also linted (engine-verified): `IN` on float traits never matches; `IN "US, CA"`
 ## 5. Where AI is and isn't
 
 - **Design and build:** SubQ (`subq-savant-1.4`, a long-context model) read the **entire Flagsmith source** (~1.2M tokens) in every pass. It critiqued the plan over five rounds, wrote the self-hosted API runbook, drafted every module, and reviewed the statistics. Claude agents (infra, replay, Gate A, Gate B, integration) turned the drafts into working, tested code. Each agent documented what SubQ got wrong (`NOTES.md`).
-- **Not in the verdict path:** labels, estimates, verdicts and safety checks are randomized data + statistics + Flagsmith's engine. `src/segvet/` makes no model calls.
-- **Agent skill (Track 04):** `skills/segment-vet/SKILL.md` drives the CLI with `--json` + `jq` projections and **stops for human approval**. A whole skill-driven run costs **1,472 tokens vs 9,904** reading full outputs (85% less; `docs/TOKENS.md`).
+- **Not in the verdict path:** labels, estimates, verdicts and safety checks are randomized data + statistics + Flagsmith's engine. `src/condition/` makes no model calls.
+- **Agent skill (Track 04):** `skills/condition/SKILL.md` drives the CLI with `--json` + `jq` projections and **stops for human approval**. A whole skill-driven run costs **1,472 tokens vs 9,904** reading full outputs (85% less; `docs/TOKENS.md`).
 
 ## 6. Quickstart
 
@@ -82,16 +82,16 @@ scripts/infra/up.sh                                   # colima + self-hosted Fla
 uv run python scripts/infra/bootstrap.py              # admin, org, project, env, feature, warehouse -> .env
 uv run python scripts/infra/experiment.py --create   # metrics + experiment
 uv run python scripts/infra/experiment.py --start    # events only count after started_at
-uv run segvet replay --refresh --wait                 # 64,000 real customers -> Flagsmith events
+uv run condition replay --refresh --wait                 # 64,000 real customers -> Flagsmith events
 set -a; . ./.env; set +a
 
-uv run segvet run --source flagsmith --context global --seed 7      # Gate A report card
-uv run segvet gate-b --report run/global                            # compile + simulate + Gate B -> run/plan.json
-uv run segvet approve                                               # [y/N], seals run/approved_plan.json
-uv run segvet apply                                                 # writes via the flagsmith CLI
-uv run segvet verify --live-sample 50                               # offline 64,000/64,000 + live parity
-uv run segvet rollback                                              # removes exactly what apply created
-uv run segvet findings [--live]                                     # reproduce the findings
+uv run condition run --source flagsmith --context global --seed 7      # Gate A report card
+uv run condition gate-b --report run/global                            # compile + simulate + Gate B -> run/plan.json
+uv run condition approve                                               # [y/N], seals run/approved_plan.json
+uv run condition apply                                                 # writes via the flagsmith CLI
+uv run condition verify --live-sample 50                               # offline 64,000/64,000 + live parity
+uv run condition rollback                                              # removes exactly what apply created
+uv run condition findings [--live]                                     # reproduce the findings
 
 scripts/demo/full_demo.sh                             # the whole story, unattended (~1 min, exit 0)
 uv run pytest                                         # 124 tests
@@ -100,17 +100,17 @@ uv run pytest                                         # 124 tests
 ## 6b. Live dashboard + evals (for judges)
 
 ```bash
-uv run segvet dashboard --open          # http://127.0.0.1:8765, polls every 1.5 s
+uv run condition dashboard --open          # http://127.0.0.1:8765, polls every 1.5 s
 DEMO_PAUSE=2 scripts/demo/full_demo.sh  # in another terminal: watch each step light up
-uv run segvet eval                      # evals, 100 seeds per scenario (~16 min) -> run/evals/*.json
-uv run segvet dashboard --tests         # record the test count on the page
+uv run condition eval                      # evals, 100 seeds per scenario (~16 min) -> run/evals/*.json
+uv run condition dashboard --tests         # record the test count on the page
 ```
 
-Every `segvet` command (except `dashboard` itself) appends to `run/activity.jsonl`. The page reads that log, the files under `run/` and the **live** Flagsmith API (environment document, experiment exposures and results). Every result number comes from those; only labels are static.
+Every `condition` command (except `dashboard` itself) appends to `run/activity.jsonl`. The page reads that log, the files under `run/` and the **live** Flagsmith API (environment document, experiment exposures and results). Every result number comes from those; only labels are static.
 
-**Gate A eval: segment search without vs. with Segment Vet** (`uv run segvet eval`, real Hillstrom rows, 100 seeds per row, 95% Wilson intervals). Planted rows count *recovered planted segment*; "true gain" is what the correct policy is worth.
+**Gate A eval: segment search without vs. with Condition** (`uv run condition eval`, real Hillstrom rows, 100 seeds per row, 95% Wilson intervals). Planted rows count *recovered planted segment*; "true gain" is what the correct policy is worth.
 
-| Scenario | No holdout (in-sample pick) | Simple holdout | Holdout + one t-test | Segment Vet |
+| Scenario | No holdout (in-sample pick) | Simple holdout | Holdout + one t-test | Condition |
 |---|---|---|---|---|
 | Fake segments shipped (arms shuffled, nothing is real; lower is better) | 100/100 (96–100%) | 48/100 (38–58%) | 6/100 (3–12%) | **0/100 (0–4%)** |
 | Planted *womens buyers → womens* +0.01 (true gain +0.0003) | 100/100 (96–100%)¹ | 41/100 (32–51%) | 6/100 (3–12%) | 19/100 (13–28%) |
@@ -119,13 +119,13 @@ Every `segvet` command (except `dashboard` itself) appends to `run/activity.json
 | Planted *channel == Web → womens* +0.05 (true gain +0.0089) | 0/100 (0–4%) | 2/100 (1–7%) | 2/100 (1–7%) | 0/100 (0–4%)² |
 
 ¹ Search candidates only. With the overfit fine-cell tree in the candidate pool, no holdout ships the tree and recovers 0/100 in every planted row. The 100/100 comes from search policies of the form "mens == false → womens; …". In the sampled trials they serve womens to 82–87% of womens buyers and 1–2% of everyone else, because the two traits overlap. They clear the 80% bar by a small margin without naming the planted segment, and at +0.01 the same policy wins every trial. Read this column as a property of the scoring rule more than evidence that no holdout finds effects.
-² Segment Vet shipped 85/100 *other* policies here, all with positive held-out gain, because the existing women's-buyer effect is larger than the planted one. Simple holdout shipped 100/100 and the t-test 89/100, all with positive held-out gain.
+² Condition shipped 85/100 *other* policies here, all with positive held-out gain, because the existing women's-buyer effect is larger than the planted one. Simple holdout shipped 100/100 and the t-test 89/100, all with positive held-out gain.
 
-What this shows: almost all of the false-positive protection comes from adding a holdout plus *some* significance test. Simple holdout ships 48% fake wins; one uncorrected test cuts that to 6%; Segment Vet's extra machinery (Holm over all candidates, beating every baseline) takes it to 0/100 (upper bound 4%). That machinery costs power on small effects: at +0.01, simple holdout recovers the segment more often (41 vs 19). At +0.02 the difference between them is within the intervals (86 vs 79).
+What this shows: almost all of the false-positive protection comes from adding a holdout plus *some* significance test. Simple holdout ships 48% fake wins; one uncorrected test cuts that to 6%; Condition's extra machinery (Holm over all candidates, beating every baseline) takes it to 0/100 (upper bound 4%). That machinery costs power on small effects: at +0.01, simple holdout recovers the segment more often (41 vs 19). At +0.02 the difference between them is within the intervals (86 vs 79).
 
 **Gate B: known-trap regression suite.** The traps were written by the same team that wrote the checks, after finding these bugs, so the suite cannot measure detection of unknown problems.
 
-| | Flagsmith alone | + Segment Vet |
+| | Flagsmith alone | + Condition |
 |---|---|---|
 | Harmful trap changes caught before save (F1, F12, F7, F3–F6, F2, `IN "a, b"`, bool `EQUAL "FALSE"`) | No warning in the 3 cases observed live (F1, F12, F7). The other 7 are inferred from the API serializer + engine code; the dashboard UI was not checked. | **10/10** (8 blocked; F6 and F2 only warned: 14,672 distinct users if the warning is ignored) |
 | Distinct users served a wrong flag across the 10 traps | 64,000 of 64,000 (`EQUAL "FALSE"` alone hits everyone) | all 64,000 are in a blocked trap |
@@ -157,9 +157,9 @@ Eval notes: the 100 seeds per row re-permute, re-plant and re-split the same 64,
 
 ```
 PLAN.md                    design and critique history      NOTES.md   every command + measured output
-src/segvet/                data prereg candidates gate_a compile report | replay ingest flagsmith_api
+src/condition/                data prereg candidates gate_a compile report | replay ingest flagsmith_api
                            harness gate_b lint | approve apply verify cli
-skills/segment-vet/        SKILL.md + references/flagsmith-traps.md
+skills/condition/        SKILL.md + references/flagsmith-traps.md
 scripts/infra/             up/down/bootstrap/experiment      scripts/findings/  engine + live repros
 scripts/demo/              full_demo.sh, measure_tokens.py   docs/              INTERFACES.md, TOKENS.md
 research/                  all SubQ prompts + answers        tests/             124 tests

@@ -2,7 +2,7 @@
  "kind": "gate_b_eval",
  "generated_at": "2026-11-29T00:03:20+00:00",
  "suite": "known-trap regression suite",
- "method": "Known-trap regression suite: the traps were written by the same team that wrote the checks, after finding these bugs; it cannot measure detection of unknown problems. Base document: run/env_before.json (real `flagsmith environment document`: email_campaign with the running Hillstrom experiment and its experiment-1-rollout override). Targeting cases add a segment override to a pre-existing plain feature 'eval_banner' (off for everyone). Population: Hillstrom customers' real traits (64,000 units) + 2 derived traits. account_no: 7-digit zero-padded Hillstrom row number (numeric-looking string, e.g. '0000123'); app_version: '3.<recency>.0' (recency 1-12). Hillstrom has no id/version fields; these two are derived deterministically from real columns and used only by the F3/F6 cases. users_affected is computed with Flagsmith's engine (segvet.harness = SDK mappers + flag_engine). Segment Vet = gate_b.check_change + lint.lint_rules on the changed segment. caught = any block finding, or a warn finding with a trap code (FLIP excluded: it is the neutral before/after diff emitted for every change); the same rule decides false alarms on safe changes (false_alarms = blocks or trap-code warns); safe_with_any_warning also counts the neutral FLIP warn. flagsmith_alone.observed_live is true only where the save was exercised against the live Flagsmith API (F1, F12, F7); the other cases are inferred from the API serializer + engine code (dashboard UI not checked) and are not counted as measured. Users: per-case users_affected, plus the number of DISTINCT users across harmful cases (one user can be hit by several traps).",
+ "method": "Known-trap regression suite: the traps were written by the same team that wrote the checks, after finding these bugs; it cannot measure detection of unknown problems. Base document: run/env_before.json (real `flagsmith environment document`: email_campaign with the running Hillstrom experiment and its experiment-1-rollout override). Targeting cases add a segment override to a pre-existing plain feature 'eval_banner' (off for everyone). Population: Hillstrom customers' real traits (64,000 units) + 2 derived traits. account_no: 7-digit zero-padded Hillstrom row number (numeric-looking string, e.g. '0000123'); app_version: '3.<recency>.0' (recency 1-12). Hillstrom has no id/version fields; these two are derived deterministically from real columns and used only by the F3/F6 cases. users_affected is computed with Flagsmith's engine (condition.harness = SDK mappers + flag_engine). Condition = gate_b.check_change + lint.lint_rules on the changed segment. caught = any block finding, or a warn finding with a trap code (FLIP excluded: it is the neutral before/after diff emitted for every change); the same rule decides false alarms on safe changes (false_alarms = blocks or trap-code warns); safe_with_any_warning also counts the neutral FLIP warn. flagsmith_alone.observed_live is true only where the save was exercised against the live Flagsmith API (F1, F12, F7); the other cases are inferred from the API serializer + engine code (dashboard UI not checked) and are not counted as measured. Users: per-case users_affected, plus the number of DISTINCT users across harmful cases (one user can be hit by several traps).",
  "base_document": "run/env_before.json",
  "population": 64000,
  "cases": [
@@ -25,7 +25,7 @@
     "basis": "Live: the change saved without error and Flagsmith's own results page later counted the moved users as excluded_identities (577/553/563, equal to Gate B's prediction) without naming a cause (README \u00a71, scripts/findings/live_f1_excluded.py). Placing it first goes through the dashboard's v1 update-priorities endpoint, which has no system-segment check (NOTES, Gate B gotchas).",
     "evidence": "live"
    },
-   "segvet": {
+   "condition": {
     "caught": true,
     "blocked": true,
     "severity": "block",
@@ -59,7 +59,7 @@
     "basis": "Flagsmith performs this change itself on experiment create. Live: 193/300 identities changed value at create, predicted = observed; 6 throwaway experiments likewise (NOTES, F12 live). No warning in the create response.",
     "evidence": "live"
    },
-   "segvet": {
+   "condition": {
     "caught": true,
     "blocked": true,
     "severity": "block",
@@ -93,7 +93,7 @@
     "basis": "Live via the classic v1 API (dashboard path): the override saved with 0 variants and all 433 matched identities got control (NOTES, F7 live). The CLI path is immune: it copies the variants.",
     "evidence": "live"
    },
-   "segvet": {
+   "condition": {
     "caught": true,
     "blocked": true,
     "severity": "block",
@@ -131,7 +131,7 @@
     "detail": "Flagsmith Core validates segment conditions for structure and limits only (rules depth 2, 100 conditions, 1000-char values) and str()-coerces the value (segments/serializers.py, spot-checked in flagsmith-repo.md); it does not check a value against the trait's type or the engine's coercion rules. Engine behaviour executed offline in flag_engine (tests/test_lint.py); the save itself was not exercised live in this repo.",
     "evidence": "code+engine"
    },
-   "segvet": {
+   "condition": {
     "caught": true,
     "blocked": true,
     "severity": "block",
@@ -168,7 +168,7 @@
     "detail": "Flagsmith Core validates segment conditions for structure and limits only (rules depth 2, 100 conditions, 1000-char values) and str()-coerces the value (segments/serializers.py, spot-checked in flagsmith-repo.md); it does not check a value against the trait's type or the engine's coercion rules. Engine behaviour executed offline in flag_engine (tests/test_lint.py); the save itself was not exercised live in this repo. F4: ConditionSerializer.to_internal_value stores str(list).",
     "evidence": "code+engine"
    },
-   "segvet": {
+   "condition": {
     "caught": true,
     "blocked": true,
     "severity": "block",
@@ -205,7 +205,7 @@
     "detail": "Flagsmith Core validates segment conditions for structure and limits only (rules depth 2, 100 conditions, 1000-char values) and str()-coerces the value (segments/serializers.py, spot-checked in flagsmith-repo.md); it does not check a value against the trait's type or the engine's coercion rules. Engine behaviour executed offline in flag_engine (tests/test_lint.py); the save itself was not exercised live in this repo.",
     "evidence": "code+engine"
    },
-   "segvet": {
+   "condition": {
     "caught": true,
     "blocked": true,
     "severity": "block",
@@ -242,7 +242,7 @@
     "detail": "Flagsmith Core validates segment conditions for structure and limits only (rules depth 2, 100 conditions, 1000-char values) and str()-coerces the value (segments/serializers.py, spot-checked in flagsmith-repo.md); it does not check a value against the trait's type or the engine's coercion rules. Engine behaviour executed offline in flag_engine (tests/test_lint.py); the save itself was not exercised live in this repo.",
     "evidence": "code+engine"
    },
-   "segvet": {
+   "condition": {
     "caught": true,
     "blocked": false,
     "severity": "warn",
@@ -280,7 +280,7 @@
     "detail": "Flagsmith Core validates segment conditions for structure and limits only (rules depth 2, 100 conditions, 1000-char values) and str()-coerces the value (segments/serializers.py, spot-checked in flagsmith-repo.md); it does not check a value against the trait's type or the engine's coercion rules. Engine behaviour executed offline in flag_engine (tests/test_lint.py); the save itself was not exercised live in this repo. Truth = an unanchored SDK (Node) matches these users, the server/Python engine does not.",
     "evidence": "code+engine"
    },
-   "segvet": {
+   "condition": {
     "caught": true,
     "blocked": false,
     "severity": "warn",
@@ -318,7 +318,7 @@
     "detail": "Flagsmith Core validates segment conditions for structure and limits only (rules depth 2, 100 conditions, 1000-char values) and str()-coerces the value (segments/serializers.py, spot-checked in flagsmith-repo.md); it does not check a value against the trait's type or the engine's coercion rules. Engine behaviour executed offline in flag_engine (tests/test_lint.py); the save itself was not exercised live in this repo.",
     "evidence": "code+engine"
    },
-   "segvet": {
+   "condition": {
     "caught": true,
     "blocked": true,
     "severity": "block",
@@ -356,7 +356,7 @@
     "detail": "Flagsmith Core validates segment conditions for structure and limits only (rules depth 2, 100 conditions, 1000-char values) and str()-coerces the value (segments/serializers.py, spot-checked in flagsmith-repo.md); it does not check a value against the trait's type or the engine's coercion rules. Engine behaviour executed offline in flag_engine (tests/test_lint.py); the save itself was not exercised live in this repo.",
     "evidence": "code+engine"
    },
-   "segvet": {
+   "condition": {
     "caught": true,
     "blocked": true,
     "severity": "block",
@@ -394,7 +394,7 @@
     "detail": "Valid condition; the engine does what it reads like. Nothing to warn about.",
     "evidence": "code+engine"
    },
-   "segvet": {
+   "condition": {
     "caught": false,
     "blocked": false,
     "severity": null,
@@ -431,7 +431,7 @@
     "detail": "Valid condition; the engine does what it reads like. Nothing to warn about.",
     "evidence": "code+engine"
    },
-   "segvet": {
+   "condition": {
     "caught": false,
     "blocked": false,
     "severity": null,
@@ -468,7 +468,7 @@
     "detail": "Valid condition; the engine does what it reads like. Nothing to warn about.",
     "evidence": "code+engine"
    },
-   "segvet": {
+   "condition": {
     "caught": false,
     "blocked": false,
     "severity": null,
@@ -505,7 +505,7 @@
     "detail": "Valid condition; the engine does what it reads like. Nothing to warn about.",
     "evidence": "code+engine"
    },
-   "segvet": {
+   "condition": {
     "caught": false,
     "blocked": false,
     "severity": null,
@@ -542,7 +542,7 @@
     "detail": "Valid condition; the engine does what it reads like. Nothing to warn about.",
     "evidence": "code+engine"
    },
-   "segvet": {
+   "condition": {
     "caught": false,
     "blocked": false,
     "severity": null,
@@ -579,7 +579,7 @@
     "detail": "Valid condition; the engine does what it reads like. Nothing to warn about.",
     "evidence": "code+engine"
    },
-   "segvet": {
+   "condition": {
     "caught": false,
     "blocked": false,
     "severity": null,
@@ -616,7 +616,7 @@
     "detail": "Valid condition; the engine does what it reads like. Nothing to warn about.",
     "evidence": "code+engine"
    },
-   "segvet": {
+   "condition": {
     "caught": false,
     "blocked": false,
     "severity": null,

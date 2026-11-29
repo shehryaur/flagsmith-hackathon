@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ENC = tiktoken.get_encoding("o200k_base")
 RUN = "run/tokens"
 sys.path.insert(0, str(ROOT / "src"))
-from segvet.apply import cli_env
+from condition.apply import cli_env
 
 ENV = cli_env()
 
@@ -40,7 +40,7 @@ def jq(data: str, expr: str) -> str:
     return subprocess.run(["jq", "-c", expr], input=data, capture_output=True, text=True, check=True).stdout
 
 
-SKILL = (ROOT / "skills/segment-vet/SKILL.md").read_text()
+SKILL = (ROOT / "skills/condition/SKILL.md").read_text()
 RUN_PROJ = '{rec: .recommendation.text, rows: [.rows[] | {c: .candidate[0:60], v: .verdict}]}'
 PLAN_PROJ = '{plan_hash, feature, new_feature, default, segments, blocking, findings, notes}'
 VERIFY_PROJ = '{ok, off: .offline.agreement, reaudit: .reaudit.blocking, live: "\\(.live.agree)/\\(.live.sampled)"}'
@@ -64,28 +64,28 @@ ev_val = sh("flagsmith evaluate email_campaign --identity h00042 --trait womens=
 pair("evaluate (all flags)", "evaluate --identity --json", ev_all, "evaluate email_campaign --jq .value", ev_val)
 pair("evaluate (one flag)", "evaluate email_campaign --json", ev_one, "evaluate email_campaign --jq .value", ev_val)
 # 3. Gate A report card
-run_full = sh("uv run segvet run --source flagsmith --context global --seed 7 --json")
-pair("segvet run (Gate A report)", "segvet run --json", run_full, "jq <rec + verdicts>", jq(run_full, RUN_PROJ))
+run_full = sh("uv run condition run --source flagsmith --context global --seed 7 --json")
+pair("condition run (Gate A report)", "condition run --json", run_full, "jq <rec + verdicts>", jq(run_full, RUN_PROJ))
 
 # 4. the deploy half, as the skill drives it (agent reads only the projection)
-sh(f"uv run segvet rollback --run-dir {RUN}", ok=(0, 1))
-gb = sh(f"uv run segvet gate-b --report run/global --run-dir {RUN} --json")
+sh(f"uv run condition rollback --run-dir {RUN}", ok=(0, 1))
+gb = sh(f"uv run condition gate-b --report run/global --run-dir {RUN} --json")
 plan_full = (ROOT / RUN / "plan.json").read_text()
 pair("gate-b plan (vs full plan.json)", "cat run/plan.json", plan_full, "jq <plan summary>", jq(gb, PLAN_PROJ))
-appr = sh(f"uv run segvet approve --run-dir {RUN} --yes --json 2>/dev/null")
-app = sh(f"uv run segvet apply --run-dir {RUN} --json 2>/dev/null")
-ver = sh(f"uv run segvet verify --run-dir {RUN} --json")
-pair("verify", "segvet verify --json", ver, "jq <ok, agreement, live>", jq(ver, VERIFY_PROJ))
-rb = sh(f"uv run segvet rollback --run-dir {RUN} --json 2>/dev/null")
+appr = sh(f"uv run condition approve --run-dir {RUN} --yes --json 2>/dev/null")
+app = sh(f"uv run condition apply --run-dir {RUN} --json 2>/dev/null")
+ver = sh(f"uv run condition verify --run-dir {RUN} --json")
+pair("verify", "condition verify --json", ver, "jq <ok, agreement, live>", jq(ver, VERIFY_PROJ))
+rb = sh(f"uv run condition rollback --run-dir {RUN} --json 2>/dev/null")
 
 # 5. full skill-driven run: SKILL.md + every command the agent issues + what it reads back
 steps_proj = [  # (exact command the skill tells the agent to write, what it reads back)
-    (f"uv run segvet run --source flagsmith --context global --seed 7 --json | jq -c '{RUN_PROJ}'", jq(run_full, RUN_PROJ)),
-    (f"uv run segvet gate-b --report run/global --json | jq -c '{PLAN_PROJ}'", jq(gb, PLAN_PROJ)),
-    ("uv run segvet approve --yes --json | jq -c '{approved, plan_hash}'", jq(appr, "{approved, plan_hash}")),
-    ("uv run segvet apply --plan-hash 0123456789ab --json | jq -c '{applied, created}'", jq(app, "{applied, created}")),
-    (f"uv run segvet verify --json | jq -c '{VERIFY_PROJ}'", jq(ver, VERIFY_PROJ)),
-    ("uv run segvet rollback --json | jq -c '{rolled_back, removed, failed}'", jq(rb, "{rolled_back, removed, failed}")),
+    (f"uv run condition run --source flagsmith --context global --seed 7 --json | jq -c '{RUN_PROJ}'", jq(run_full, RUN_PROJ)),
+    (f"uv run condition gate-b --report run/global --json | jq -c '{PLAN_PROJ}'", jq(gb, PLAN_PROJ)),
+    ("uv run condition approve --yes --json | jq -c '{approved, plan_hash}'", jq(appr, "{approved, plan_hash}")),
+    ("uv run condition apply --plan-hash 0123456789ab --json | jq -c '{applied, created}'", jq(app, "{applied, created}")),
+    (f"uv run condition verify --json | jq -c '{VERIFY_PROJ}'", jq(ver, VERIFY_PROJ)),
+    ("uv run condition rollback --json | jq -c '{rolled_back, removed, failed}'", jq(rb, "{rolled_back, removed, failed}")),
 ]
 steps_full = [("run", run_full), ("plan.json", plan_full), ("approve", appr), ("apply", app), ("verify", ver),
               ("rollback", rb), ("env document x2 (before/after)", doc + doc)]

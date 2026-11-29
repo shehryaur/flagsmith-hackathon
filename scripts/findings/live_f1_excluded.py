@@ -2,11 +2,11 @@
 
 A SECOND, throwaway experiment on a throwaway feature (experiment 1 / email_campaign untouched):
 
- 1. feature `segvet_f1x` (MULTIVARIATE, default "control", options with keys A/B at 50/50)
+ 1. feature `condition_f1x` (MULTIVARIATE, default "control", options with keys A/B at 50/50)
  2. doc0, live0 -> create experiment (rollout 100%, A 50 / B 50) -> doc1, live1
     => F12: gate_b(doc0, doc1) predicted vs live observed re-bucketing caused by experiment CREATE
  3. start; post `$flag_exposure` for every identity with its live value (value = variant key)
- 4. add segment `segvet-f1x-womens` override with IDENTICAL A 50 / B 50 at priority 0 -> doc2, live2
+ 4. add segment `condition-f1x-womens` override with IDENTICAL A 50 / B 50 at priority 0 -> doc2, live2
     => F1: gate_b(doc1, doc2, running) predicted vs live observed
  5. every identity comes back: post a second exposure with its live value now
  6. refresh exposures -> Flagsmith's `excluded_identities` should equal the F1 prediction
@@ -29,13 +29,13 @@ import psycopg
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from live_common import CLI_ENV, cli, cli_ok, live_evaluate_many, pull_document
 
-from segvet.flagsmith_api import Flagsmith, dumps_compact
-from segvet.gate_b import check_change
-from segvet.harness import load_persisted_population
+from condition.flagsmith_api import Flagsmith, dumps_compact
+from condition.gate_b import check_change
+from condition.harness import load_persisted_population
 
 ROOT = Path(__file__).resolve().parents[2]
-FEATURE = "segvet_f1x"
-SEG = "segvet-f1x-womens"
+FEATURE = "condition_f1x"
+SEG = "condition-f1x-womens"
 
 
 def _arm(r: dict) -> str:
@@ -77,7 +77,7 @@ def main(argv: list[str] | None = None) -> int:
         doc0 = pull_document()
         live0 = live_evaluate_many(pop, FEATURE)
         exp = fs._req("POST", f"{envb}/experiments/", headers=adm, body={
-            "feature": feature_id, "name": "segvet-f1x", "hypothesis": "throwaway: F1/F12 demo",
+            "feature": feature_id, "name": "condition-f1x", "hypothesis": "throwaway: F1/F12 demo",
             "metrics": [{"metric": int(CLI_ENV["FLAGSMITH_METRIC_IDS"].split(",")[0].split(":")[1]),
                          "expected_direction": "increase"}],
             "experiment_rollout": {"enabled": True, "rollout_percentage": 100.0,
@@ -100,7 +100,7 @@ def main(argv: list[str] | None = None) -> int:
         time.sleep(1.2)
         t1 = int(time.time() * 1000) - 500
         ev = [{"event": "$flag_exposure", "feature_name": FEATURE, "identifier": u["identifier"],
-               "value": _arm(r), "timestamp": t1, "metadata": {"source": "segvet-live-f1x"}}
+               "value": _arm(r), "timestamp": t1, "metadata": {"source": "condition-live-f1x"}}
               for u, r in zip(pop, live1)]
         out["post1"] = fs.post_events_raw(dumps_compact({"events": ev}))["accepted"]
 
@@ -137,7 +137,7 @@ def main(argv: list[str] | None = None) -> int:
         time.sleep(1.2)
         t2 = int(time.time() * 1000) - 500
         ev = [{"event": "$flag_exposure", "feature_name": FEATURE, "identifier": u["identifier"],
-               "value": _arm(r), "timestamp": t2, "metadata": {"source": "segvet-live-f1x"}}
+               "value": _arm(r), "timestamp": t2, "metadata": {"source": "condition-live-f1x"}}
               for u, r in zip(pop, live2)]
         out["post2"] = fs.post_events_raw(dumps_compact({"events": ev}))["accepted"]
 
@@ -180,11 +180,11 @@ def main(argv: list[str] | None = None) -> int:
                 code = ("from segments.models import Segment\n"
                         f"[s.delete() for s in Segment.objects.filter(managed_by='experiment', "
                         f"name='experiment-{exp_id}-rollout')]\n")
-                p = subprocess.run(["docker", "exec", "-i", "segvet-flagsmith-1", "python", "manage.py", "shell"],
+                p = subprocess.run(["docker", "exec", "-i", "condition-flagsmith-1", "python", "manage.py", "shell"],
                                    input=code, capture_output=True, text=True, check=False, timeout=120)
                 cleanup.append(f"system segment experiment-{exp_id}-rollout deleted rc={p.returncode}")
-            with psycopg.connect(CLI_ENV["SEGVET_PG_DSN"]) as conn:
-                n = conn.execute(f"delete from {CLI_ENV['SEGVET_EVENTS_TABLE']} where feature_name = %s",
+            with psycopg.connect(CLI_ENV["CONDITION_PG_DSN"]) as conn:
+                n = conn.execute(f"delete from {CLI_ENV['CONDITION_EVENTS_TABLE']} where feature_name = %s",
                                  (FEATURE,)).rowcount
                 cleanup.append(f"{n} events deleted")
         out["cleanup"] = cleanup

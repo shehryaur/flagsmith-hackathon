@@ -9,7 +9,7 @@ email_campaign   1    multivariate   none            Hillstrom replay: control=n
 {"id":1,"name":"hillstrom-email","status":"running","started_at":"2026-11-28T09:09:44.121853Z"}
 
 [1;36m══════ 1. Global question: which email per customer? (Gate A) ══════[0m
-[1m$ uv run segvet run --source flagsmith --context global --seed 7 --json[0m
+[1m$ uv run condition run --source flagsmith --context global --seed 7 --json[0m
 {
   "rec": "don't segment: ship 'all mens' (no candidate beat it on held-out data)",
   "rows": [
@@ -73,7 +73,7 @@ email_campaign   1    multivariate   none            Hillstrom replay: control=n
 REFUSED: no held-out gain worth shipping: -0.0084 vs all mens (95% CI -0.0144 to -0.0024, p=1, Holm threshold 0.05); one-sided 95% upper bound -0.0035 < min effect 0.01
 
 [1;36m══════ 2. Campaign question: who should get the Women's email? (Gate A) ══════[0m
-[1m$ uv run segvet run --source flagsmith --context womens_campaign --seed 7 --json[0m
+[1m$ uv run condition run --source flagsmith --context womens_campaign --seed 7 --json[0m
 {
   "rec": "don't segment: ship 'all womens' (no candidate beat it on held-out data)",
   "rows": [
@@ -111,19 +111,19 @@ NOT_ENOUGH_DATA: inconclusive at this n: +0.0039 vs all womens (95% CI -0.0017 t
 
 [1;36m══════ 3. A first deploy plan that would break the running experiment (Gate B) ══════[0m
 [2m# Gate A refuses to plan a non-PASS candidate at all:[0m
-[1m$ uv run segvet gate-b --report run/womens_campaign --candidate womens buyers -> womens, else control --feature email_campaign --run-dir run/demo-unsafe[0m
+[1m$ uv run condition gate-b --report run/womens_campaign --candidate womens buyers -> womens, else control --feature email_campaign --run-dir run/demo-unsafe[0m
 error: candidate 'womens buyers -> womens, else control' is NOT_ENOUGH_DATA, not PASS or the recommended action; refusing to plan it. To deploy it anyway pass --override-verdict NOT_ENOUGH_DATA --reason "..." (recorded and shown at approval).
 [2m# exit 1 (expected)[0m
 [2m# with the verdict override recorded, the naive plan: fixed-value override on email_campaign[0m
-[1m$ uv run segvet gate-b --report run/womens_campaign --candidate womens buyers -> womens, else control --feature email_campaign --override-verdict NOT_ENOUGH_DATA --reason demo: show Gate B on the experiment's feature --run-dir run/demo-unsafe --json[0m
-BLOCKED: Gate B found blocking issues; `segvet approve` will refuse this plan (run/demo-unsafe/plan.json).
+[1m$ uv run condition gate-b --report run/womens_campaign --candidate womens buyers -> womens, else control --feature email_campaign --override-verdict NOT_ENOUGH_DATA --reason demo: show Gate B on the experiment's feature --run-dir run/demo-unsafe --json[0m
+BLOCKED: Gate B found blocking issues; `condition approve` will refuse this plan (run/demo-unsafe/plan.json).
 {
  "plan_hash": "16c8061fc868ffd4cac87d6e5adaa83586fe4df11ba70a6f3265715587a271e3",
  "feature": "email_campaign",
  "new_feature": false,
  "segments": [
   {
-   "name": "segvet-womens-buyers-womens-else-control-0",
+   "name": "condition-womens-buyers-womens-else-control-0",
    "value": "womens",
    "priority": 0
   }
@@ -151,7 +151,7 @@ BLOCKED: Gate B found blocking issues; `segvet approve` will refuse this plan (r
   }
  ],
  "lint": {
-  "segvet-womens-buyers-womens-else-control-0": []
+  "condition-womens-buyers-womens-else-control-0": []
  },
  "notes": [
   "policy default 'control' != current default 'none' of 'email_campaign'; the plan does not change the environment default",
@@ -162,15 +162,15 @@ BLOCKED: Gate B found blocking issues; `segvet approve` will refuse this plan (r
 }
 [2m# exit 2 (expected)[0m
 [2m# the 'fix F7' variant: keep the 33/33 split in the override -> F1 re-bucketing[0m
-[1m$ uv run segvet gate-b --report run/womens_campaign --candidate womens buyers -> womens, else control --feature email_campaign --keep-split --override-verdict NOT_ENOUGH_DATA --reason demo: show F1 --run-dir run/demo-unsafe --json[0m
-BLOCKED: Gate B found blocking issues; `segvet approve` will refuse this plan (run/demo-unsafe/plan.json).
+[1m$ uv run condition gate-b --report run/womens_campaign --candidate womens buyers -> womens, else control --feature email_campaign --keep-split --override-verdict NOT_ENOUGH_DATA --reason demo: show F1 --run-dir run/demo-unsafe --json[0m
+BLOCKED: Gate B found blocking issues; `condition approve` will refuse this plan (run/demo-unsafe/plan.json).
 {
  "plan_hash": "7c9b2d53c207404227fb060226a5aa601be2cb3c378c43be22a8283f556e68eb",
  "feature": "email_campaign",
  "new_feature": false,
  "segments": [
   {
-   "name": "segvet-womens-buyers-womens-else-control-0",
+   "name": "condition-womens-buyers-womens-else-control-0",
    "value": "womens",
    "priority": 0
   }
@@ -198,7 +198,7 @@ BLOCKED: Gate B found blocking issues; `segvet approve` will refuse this plan (r
   }
  ],
  "lint": {
-  "segvet-womens-buyers-womens-else-control-0": []
+  "condition-womens-buyers-womens-else-control-0": []
  },
  "notes": [
   "policy default 'control' != current default 'none' of 'email_campaign'; the plan does not change the environment default",
@@ -210,10 +210,10 @@ BLOCKED: Gate B found blocking issues; `segvet approve` will refuse this plan (r
 [2m# exit 2 (expected)[0m
 F1 re-bucketed: 23321 identities
 [2m# approve refuses a blocking plan, even with --yes; apply refuses without approval:[0m
-[1m$ uv run segvet approve --run-dir run/demo-unsafe --yes --json[0m
+[1m$ uv run condition approve --run-dir run/demo-unsafe --yes --json[0m
 Plan 7c9b2d53c207 -> feature 'email_campaign'
   policy: womens buyers -> womens, else control  [NOT_ENOUGH_DATA]
-  priority 0: segment segvet-womens-buyers-womens-else-control-0 [womens EQUAL true] -> 'womens'
+  priority 0: segment condition-womens-buyers-womens-else-control-0 [womens EQUAL true] -> 'womens'
   everyone else -> 'none'
 [1;31m  GATE A VERDICT OVERRIDDEN: candidate is NOT_ENOUGH_DATA, not PASS. Reason given: demo: show F1[0m
   note: policy default 'control' != current default 'none' of 'email_campaign'; the plan does not change the environment default
@@ -225,20 +225,20 @@ Gate B over 64000 identities (units: traits of every exposed identity (Flagsmith
 error: Gate B is BLOCKING; refusing to approve. Use the safe plan (a separate feature), or --allow-rebucket only if a human accepts the re-bucket count above.
 {"error": "Gate B is BLOCKING; refusing to approve. Use the safe plan (a separate feature), or --allow-rebucket only if a human accepts the re-bucket count above.", "refused": true}
 [2m# exit 1 (expected)[0m
-[1m$ uv run segvet apply --run-dir run/demo-unsafe --json[0m
-error: no approved plan (run `segvet approve` first) at run/demo-unsafe/approved_plan.json
-{"error": "no approved plan (run `segvet approve` first) at run/demo-unsafe/approved_plan.json", "refused": true}
+[1m$ uv run condition apply --run-dir run/demo-unsafe --json[0m
+error: no approved plan (run `condition approve` first) at run/demo-unsafe/approved_plan.json
+{"error": "no approved plan (run `condition approve` first) at run/demo-unsafe/approved_plan.json", "refused": true}
 [2m# exit 1 (expected)[0m
 
 [1;36m══════ 4. The segment path, honestly: overridden verdict, shown in red, dry run only ══════[0m
-[1m$ uv run segvet gate-b --report run/womens_campaign --candidate womens buyers -> womens, else control --override-verdict NOT_ENOUGH_DATA --reason pipeline demo; Gate A says it needs ~3.3x the data --run-dir run/demo-segment --json[0m
+[1m$ uv run condition gate-b --report run/womens_campaign --candidate womens buyers -> womens, else control --override-verdict NOT_ENOUGH_DATA --reason pipeline demo; Gate A says it needs ~3.3x the data --run-dir run/demo-segment --json[0m
 {
  "plan_hash": "431b517ddd2401ad23528c5689f7c4492b7ef6cbaa9accbcc41cb6939226396f",
  "feature": "email_campaign_policy",
  "new_feature": true,
  "segments": [
   {
-   "name": "segvet-womens-buyers-womens-else-control-0",
+   "name": "condition-womens-buyers-womens-else-control-0",
    "value": "womens",
    "priority": 0
   }
@@ -261,30 +261,30 @@ error: no approved plan (run `segvet approve` first) at run/demo-unsafe/approved
   }
  ],
  "lint": {
-  "segvet-womens-buyers-womens-else-control-0": []
+  "condition-womens-buyers-womens-else-control-0": []
  },
  "notes": [],
  "plan": "run/demo-segment/plan.json"
 }
 [2m# exit 0 (expected)[0m
 [2m# the script stands in for the human here, for a dry run only:[0m
-[1m$ uv run segvet approve --run-dir run/demo-segment --yes[0m
+[1m$ uv run condition approve --run-dir run/demo-segment --yes[0m
 Plan 431b517ddd24 -> feature 'email_campaign_policy' (NEW: created with default 'control')
   policy: womens buyers -> womens, else control  [NOT_ENOUGH_DATA]
-  priority 0: segment segvet-womens-buyers-womens-else-control-0 [womens EQUAL true] -> 'womens'
+  priority 0: segment condition-womens-buyers-womens-else-control-0 [womens EQUAL true] -> 'womens'
   everyone else -> 'control'
 [1;31m  GATE A VERDICT OVERRIDDEN: candidate is NOT_ENOUGH_DATA, not PASS. Reason given: pipeline demo; Gate A says it needs ~3.3x the data[0m
 Gate B over 64000 identities (units: traits of every exposed identity (Flagsmith events table)): not blocking, 64000 flag changes
   [warn] FLIP (64000): 'email_campaign_policy': 64000/64000 identities get a different flag ((no flag)→womens: 35182, (no flag)→control: 28818).
 Approved -> run/demo-segment/approved_plan.json
-[1m$ uv run segvet apply --run-dir run/demo-segment --dry-run[0m
-$ flagsmith feature create email_campaign_policy --value control --enabled --description 'segvet policy: womens buyers -> womens, else control' --json
-$ flagsmith segment create segvet-womens-buyers-womens-else-control-0 --rules @run/demo-segment/rules/segvet-womens-buyers-womens-else-control-0.json --description 'segvet plan 431b517ddd24' --json
-$ flagsmith flag update email_campaign_policy --segment segvet-womens-buyers-womens-else-control-0 --value womens --type string --enable --priority 0 --yes --no-input --json
-dry run: nothing written plan 431b517ddd24 to 'email_campaign_policy'; created [{'feature': 'email_campaign_policy'}, {'segment': 'segvet-womens-buyers-womens-else-control-0'}, {'override': ['email_campaign_policy', 'segvet-womens-buyers-womens-else-control-0']}]; log run/demo-segment/apply_log.jsonl
+[1m$ uv run condition apply --run-dir run/demo-segment --dry-run[0m
+$ flagsmith feature create email_campaign_policy --value control --enabled --description 'condition policy: womens buyers -> womens, else control' --json
+$ flagsmith segment create condition-womens-buyers-womens-else-control-0 --rules @run/demo-segment/rules/condition-womens-buyers-womens-else-control-0.json --description 'condition plan 431b517ddd24' --json
+$ flagsmith flag update email_campaign_policy --segment condition-womens-buyers-womens-else-control-0 --value womens --type string --enable --priority 0 --yes --no-input --json
+dry run: nothing written plan 431b517ddd24 to 'email_campaign_policy'; created [{'feature': 'email_campaign_policy'}, {'segment': 'condition-womens-buyers-womens-else-control-0'}, {'override': ['email_campaign_policy', 'condition-womens-buyers-womens-else-control-0']}]; log run/demo-segment/apply_log.jsonl
 
 [1;36m══════ 5. The safe deploy: the global recommendation, onto a NEW feature (Gate B) ══════[0m
-[1m$ uv run segvet gate-b --report run/global --json[0m
+[1m$ uv run condition gate-b --report run/global --json[0m
 {
  "plan_hash": "3a555a5108cb9d4a36faf1c55c0b98d1b532d20e490f060f245092cc4c3aebf5",
  "feature": "email_campaign_policy",
@@ -311,7 +311,7 @@ dry run: nothing written plan 431b517ddd24 to 'email_campaign_policy'; created [
 [2m# exit 0 (expected)[0m
 
 [1;36m══════ 6. Human approval  [the script answers 'y' on the human's behalf: --yes] ══════[0m
-[1m$ uv run segvet approve --yes[0m
+[1m$ uv run condition approve --yes[0m
 Plan 3a555a5108cb -> feature 'email_campaign_policy' (NEW: created with default 'mens')
   policy: all mens  [BASELINE]
   no segments: baseline policy, everyone -> 'mens'
@@ -320,8 +320,8 @@ Gate B over 64000 identities (units: traits of every exposed identity (Flagsmith
 Approved -> run/approved_plan.json
 
 [1;36m══════ 7. Apply through the flagsmith CLI ══════[0m
-[1m$ uv run segvet apply --plan-hash 3a555a5108cb[0m
-$ flagsmith feature create email_campaign_policy --value mens --enabled --description 'segvet policy: all mens' --json
+[1m$ uv run condition apply --plan-hash 3a555a5108cb[0m
+$ flagsmith feature create email_campaign_policy --value mens --enabled --description 'condition policy: all mens' --json
 applied plan 3a555a5108cb to 'email_campaign_policy'; created [{'feature': 'email_campaign_policy'}]; log run/apply_log.jsonl
 [2m# every write, with its exit code (run/apply_log.jsonl):[0m
 {"argv":["feature","create","email_campaign_policy"],"rc":0}
@@ -329,7 +329,7 @@ applied plan 3a555a5108cb to 'email_campaign_policy'; created [{'feature': 'emai
 {"argv":["feature","create","email_campaign_policy"],"rc":0}
 
 [1;36m══════ 8. Verify: re-pull, re-audit, offline vs policy on all units, live evaluate parity ══════[0m
-[1m$ uv run segvet verify --live-sample 50[0m
+[1m$ uv run condition verify --live-sample 50[0m
 verify 'email_campaign_policy' plan 3a555a5108cb: OK
   offline engine vs policy: 64000/64000 agree; served {'mens': 64000}
   re-audit Gate B: not blocking; flips predicted 64000, actual 64000
@@ -346,7 +346,7 @@ verify 'email_campaign_policy' plan 3a555a5108cb: OK
 womens
 
 [1;36m══════ 9. Bonus findings from the same engine ══════[0m
-[1m$ uv run segvet findings[0m
+[1m$ uv run condition findings[0m
 == scripts/findings/f1_rebucket.py (rc=0)
 users moved into the new override: 5000; variant changed despite identical 50/50 weights: 2476 (49.5%)
 == scripts/findings/f2_regex_anchor.py (rc=0)
@@ -358,7 +358,7 @@ python engine: False []
 #5 'US' IN "['US', 'CA']" -> False | IN 'US,CA' -> True
 
 [1;36m══════ 10. Rollback: remove exactly what the plan created ══════[0m
-[1m$ uv run segvet rollback[0m
+[1m$ uv run condition rollback[0m
 $ flagsmith feature delete email_campaign_policy --yes --no-input
 rolled back plan 3a555a5108cb: removed [{'feature': 'email_campaign_policy'}]
 [1m$ flagsmith feature list[0m

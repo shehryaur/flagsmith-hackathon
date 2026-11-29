@@ -1,6 +1,6 @@
 """compile.py: Flagsmith wire shape + limits, and the engine-certified claim:
 evaluating the compiled segments through Flagsmith's engine (official SDK mappers +
-flag_engine, via segvet.harness) assigns the policy's variant to all 64,000 Hillstrom records."""
+flag_engine, via condition.harness) assigns the policy's variant to all 64,000 Hillstrom records."""
 
 from __future__ import annotations
 
@@ -8,8 +8,8 @@ import json
 
 import pytest
 
-from segvet import candidates as cand
-from segvet.compile import (
+from condition import candidates as cand
+from condition.compile import (
     CompileError,
     certify_policy,
     cli_rules_file,
@@ -19,9 +19,9 @@ from segvet.compile import (
     depth,
     to_environment_document,
 )
-from segvet.data import load_csv
-from segvet.harness import Evaluator
-from segvet.prereg import CONTEXTS
+from condition.data import load_csv
+from condition.harness import Evaluator
+from condition.prereg import CONTEXTS
 
 FEATURE = "email_campaign"
 VALUES = {"control": "none"}  # the flag's value for the control variant (replay/bootstrap)
@@ -130,7 +130,7 @@ def test_engine_certified_on_all_64000_hillstrom_records(units):
 
 
 def test_engine_matches_plain_truth_on_hillstrom(units):
-    """Independent of segvet's own matcher: the plain reading of the PLAN §2.1 policy."""
+    """Independent of condition's own matcher: the plain reading of the PLAN §2.1 policy."""
     specs = compile_policy(POLICY, FEATURE, variant_values=VALUES)
     ev = Evaluator(to_environment_document(specs, FEATURE, "mens"))
     bad = [u["identifier"] for u in units

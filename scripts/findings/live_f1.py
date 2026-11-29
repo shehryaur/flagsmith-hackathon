@@ -2,13 +2,13 @@
 
 Uses a THROWAWAY multivariate feature (never email_campaign; experiment 1 is untouched):
 
- 1. create feature `segvet_f1_demo` (default "control", variants A 50 / B 50) and segment
-    `segvet-f1-womens` (womens == true)
+ 1. create feature `condition_f1_demo` (default "control", variants A 50 / B 50) and segment
+    `condition-f1-womens` (womens == true)
  2. doc_before; live variant of all persisted identities (`flagsmith evaluate --identity`)
  3. add a segment override with IDENTICAL explicit variants: `flag update --segment ... --weight A=50,B=50`
  4. doc_after; gate_b.check_change(doc_before, doc_after, population, {feature}) -> predicted re-bucketed set
  5. live variant again -> observed flipped set; predicted == observed?
- 6. F7: second segment `segvet-f7-newbie` (newbie == true), override with NO variants -> split stops
+ 6. F7: second segment `condition-f7-newbie` (newbie == true), override with NO variants -> split stops
  7. clean up (overrides, segments, feature) unless --keep
 
     uv run python scripts/findings/live_f1.py [--n 2000] [--keep] [--json]
@@ -33,13 +33,13 @@ from live_common import (
     pull_document,
 )
 
-from segvet.gate_b import check_change
-from segvet.harness import Evaluator, load_persisted_population
+from condition.gate_b import check_change
+from condition.harness import Evaluator, load_persisted_population
 
 ROOT = Path(__file__).resolve().parents[2]
-FEATURE = "segvet_f1_demo"
-SEG_F1 = "segvet-f1-womens"
-SEG_F7 = "segvet-f7-newbie"
+FEATURE = "condition_f1_demo"
+SEG_F1 = "condition-f1-womens"
+SEG_F7 = "condition-f7-newbie"
 
 
 def _rules(prop: str, value: str) -> str:

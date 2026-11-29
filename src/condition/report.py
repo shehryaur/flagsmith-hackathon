@@ -69,7 +69,7 @@ def header(res: Mapping[str, Any]) -> list[str]:
 
 
 def build_table(res: Mapping[str, Any]) -> Table:
-    t = Table(title=f"Segment Vet report card: {res.get('context', {}).get('name', '')}",
+    t = Table(title=f"Condition report card: {res.get('context', {}).get('name', '')}",
               box=box.SIMPLE_HEAVY, show_lines=True, header_style="bold")
     for col in COLUMNS:
         t.add_column(col, overflow="fold", justify="right" if "gain" in col else "left")
@@ -95,7 +95,7 @@ def to_json(res: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def to_markdown(res: Mapping[str, Any]) -> str:
-    out = [f"# Segment Vet report card: {res.get('context', {}).get('name', '')}", ""]
+    out = [f"# Condition report card: {res.get('context', {}).get('name', '')}", ""]
     out += [f"- {h}" for h in header(res)] + [""]
     out.append("| " + " | ".join(COLUMNS) + " | Reason |")
     out.append("|" + "---|" * (len(COLUMNS) + 1))

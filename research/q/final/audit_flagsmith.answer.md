@@ -1,4 +1,4 @@
-# Adversarial check of Segment Vet's Flagsmith claims
+# Adversarial check of Condition's Flagsmith claims
 
 Verdict per claim, against the source in the bundle. Everything below is traced to a function, not taken from the project's own notes.
 
@@ -33,4 +33,4 @@ Corrected: *"Create an experiment (the first rollout write) → Core resets the 
 - **F1 vs quarantine**: Flagsmith quarantines on more than one distinct exposure *value* (`api/experimentation/results_query.py::exposures_cte`), while Gate B's F1 keys on `(variant, value)`. A change that moves only the variant *key* is counted by Gate B but would not be quarantined. The three live runs agreeing is empirical, not structural.
 - **F11**: when the default weights are not all zero, SRM is not disabled but computed against the *wrong* split (the environment default rather than the rollout override). "Silently off" is the special case.
 - **F1 count variation**: §8 says "each new feature state gets a new hashing seed". Precisely, a state superseding a live one in the same lineage *inherits* the salt (`inherit_mv_hashing_salt`, issue #7913); a new segment override is a new lineage and gets a fresh one.
-- **Invalid REGEX** (in `src/segvet/lint.py`, not the README): the engine does not return False for a pattern that fails to compile — `_evaluate_regex` calls `re.compile(...)` with no handler, so a matched identity raises and the evaluation errors (500). "It never matches" understates it for the Python engine.
+- **Invalid REGEX** (in `src/condition/lint.py`, not the README): the engine does not return False for a pattern that fails to compile — `_evaluate_regex` calls `re.compile(...)` with no handler, so a matched identity raises and the evaluation errors (500). "It never matches" understates it for the Python engine.

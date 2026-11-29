@@ -1,11 +1,11 @@
-"""``segvet dashboard``: a small live web page for judges / demo viewers.
+"""``condition dashboard``: a small live web page for judges / demo viewers.
 
 It serves one static page (dashboard.html) and ``/api/state``, which is rebuilt on every
 request from (a) the files the CLI writes under run/ and (b) the live self-hosted Flagsmith
 (health, environment document, experiment exposures + results). Nothing is cached on disk and
 no number is typed in by hand: if a file is missing the panel says so.
 
-    uv run segvet dashboard            # http://127.0.0.1:8765
+    uv run condition dashboard            # http://127.0.0.1:8765
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
-from segvet import activity
+from condition import activity
 
 ROOT = Path(__file__).resolve().parents[2]
 RUN = ROOT / "run"
@@ -151,7 +151,7 @@ def _live() -> dict[str, Any]:
         try:
             import requests
 
-            from segvet.flagsmith_api import Flagsmith
+            from condition.flagsmith_api import Flagsmith
 
             f = Flagsmith()
             v["url"] = f.base
@@ -250,7 +250,7 @@ def record_tests() -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="segvet dashboard", description=__doc__)
+    ap = argparse.ArgumentParser(prog="condition dashboard", description=__doc__)
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--open", action="store_true", help="open the browser")
     ap.add_argument("--tests", action="store_true", help="run pytest, record run/tests.json, exit")
@@ -263,7 +263,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     srv = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
     url = f"http://127.0.0.1:{a.port}/"
-    print(f"Segment Vet dashboard: {url}  (Ctrl-C to stop). Run segvet commands in another terminal.")
+    print(f"Condition dashboard: {url}  (Ctrl-C to stop). Run condition commands in another terminal.")
     if a.open:
         webbrowser.open(url)
     try:

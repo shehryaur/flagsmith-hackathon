@@ -2,7 +2,7 @@
 
 ``make_plan`` turns one Policy into a deploy plan for one feature and runs Gate B on it:
 ``doc_before`` = the live ``flagsmith environment document``; ``doc_after`` = the same document
-with the compiled segments and fixed-value overrides added (``segvet.compile``); population =
+with the compiled segments and fixed-value overrides added (``condition.compile``); population =
 real identities' traits. ``approve`` shows the plan and Gate B, asks ``[y/N]``, and only then
 writes ``run/approved_plan.json`` sealed with ``plan_hash``. It refuses a blocking Gate B.
 
@@ -26,7 +26,7 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from segvet.apply import (
+from condition.apply import (
     APPROVED_NAME,
     PLAN_NAME,
     RUN_DIR,
@@ -92,13 +92,13 @@ def load_population(spec: str = "units") -> tuple[list[dict[str, Any]], str]:
     """``units`` = every exposed identity's traits from Flagsmith's events (64,000);
     ``persisted`` = identities persisted in Flagsmith (their stored traits); else a JSON file."""
     if spec == "units":
-        from segvet.ingest import load_units_from_flagsmith
+        from condition.ingest import load_units_from_flagsmith
 
         units, _ = load_units_from_flagsmith()
         return [{"identifier": u["identifier"], "traits": u["traits"]} for u in units], \
             "units: traits of every exposed identity (Flagsmith events table)"
     if spec == "persisted":
-        from segvet.harness import load_persisted_population
+        from condition.harness import load_persisted_population
 
         return load_persisted_population(), "persisted: identities + traits stored in Flagsmith"
     data = read_json(spec, "population file")
@@ -118,7 +118,7 @@ def _feature_states(doc: Mapping[str, Any], feature: str) -> tuple[dict | None, 
 def simulate(doc_before: Mapping[str, Any], specs: Sequence[Mapping[str, Any]], feature: str,
              default_value: str, *, keep_split: bool = False) -> dict[str, Any]:
     """``doc_before`` + the plan, in environment-document form (what the CLI writes would produce)."""
-    from segvet.compile import to_environment_document
+    from condition.compile import to_environment_document
 
     doc = copy.deepcopy(dict(doc_before))
     env_fs, existing = _feature_states(doc, feature)
@@ -155,8 +155,8 @@ def make_plan(policy: Mapping[str, Any], feature: str, *, doc_before: Mapping[st
               population: Sequence[Mapping[str, Any]], population_source: str,
               experiments: Mapping[str, list[str]], provenance: Mapping[str, Any] | None = None,
               keep_split: bool = False, run_dir: str | Path = RUN_DIR) -> dict[str, Any]:
-    from segvet.compile import compile_policy, count_conditions
-    from segvet.gate_b import check_change
+    from condition.compile import compile_policy, count_conditions
+    from condition.gate_b import check_change
 
     run_dir = Path(run_dir)
     env_fs, existing = _feature_states(doc_before, feature)
@@ -180,14 +180,14 @@ def make_plan(policy: Mapping[str, Any], feature: str, *, doc_before: Mapping[st
         notes.append(f"{feature!r} has a non-completed experiment: {', '.join(experiments[feature])}")
     for f in gb["findings"]:
         f["examples"] = f.get("examples", [])[:5]
-    from segvet.lint import lint_rules
+    from condition.lint import lint_rules
 
     trait_types = {k: type(v).__name__ for u in population[:1000] for k, v in (u.get("traits") or {}).items()}
     lint = {s["segment_name"]: lint_rules(s["rules"], trait_types) for s in specs}
     plan = {
         "feature": feature,
         "create_feature": None if env_fs is not None else {
-            "value": default_value, "description": f"segvet policy: {policy.get('name', '')}"[:200]},
+            "value": default_value, "description": f"condition policy: {policy.get('name', '')}"[:200]},
         "environment_default": default_value, "set_default": set_default,
         "specs": specs, "policy": dict(policy), "provenance": dict(provenance or {}), "keep_split": keep_split,
         "running_experiments": dict(experiments), "notes": notes,
@@ -243,7 +243,7 @@ def approve(run_dir: str | Path = RUN_DIR, *, plan_path: str | Path | None = Non
             allow_rebucket: bool = False, input_fn: Callable[[str], str] | None = None,
             echo: Callable[[str], None] = print, experiments: Mapping[str, list[str]] | None = None) -> dict[str, Any]:
     run_dir = Path(run_dir)
-    plan = read_json(plan_path or run_dir / PLAN_NAME, "plan (run `segvet gate-b --policy ...` first)")
+    plan = read_json(plan_path or run_dir / PLAN_NAME, "plan (run `condition gate-b --policy ...` first)")
     if plan_hash(plan) != plan.get("plan_hash"):
         raise ApprovalError("plan.json was edited after Gate B ran (hash mismatch); re-run gate-b")
     echo(render(plan))
@@ -270,7 +270,7 @@ def approve(run_dir: str | Path = RUN_DIR, *, plan_path: str | Path | None = Non
 
 
 def plan_to_json_summary(plan: Mapping[str, Any]) -> dict[str, Any]:
-    """The small projection printed by ``segvet gate-b --json`` (full plan stays in run/plan.json)."""
+    """The small projection printed by ``condition gate-b --json`` (full plan stays in run/plan.json)."""
     gb = plan["gate_b"]
     return {"plan_hash": plan["plan_hash"], "feature": plan["feature"], "new_feature": bool(plan["create_feature"]),
             "segments": [{"name": s["segment_name"], "value": s["override"]["value"],

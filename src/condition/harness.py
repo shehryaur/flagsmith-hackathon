@@ -206,11 +206,11 @@ def load_persisted_population(environment_key: str | None = None, dsn: str | Non
     """
     import psycopg
 
-    from segvet.flagsmith_api import config
+    from condition.flagsmith_api import config
 
     cfg = config()
     env_key = environment_key or cfg["FLAGSMITH_CLIENT_ENVIRONMENT_KEY"]
-    dsn = dsn or cfg.get("SEGVET_PG_DSN", "postgresql://postgres:password@localhost:5432/flagsmith")
+    dsn = dsn or cfg.get("CONDITION_PG_DSN", "postgresql://postgres:password@localhost:5432/flagsmith")
     people: dict[str, dict[str, Any]] = {}
     with psycopg.connect(dsn) as conn, conn.cursor() as cur:
         cur.execute(_TRAIT_SQL, (env_key,))

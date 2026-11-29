@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Segment Vet</title>
+<title>Condition</title>
 <style>
 :root{
   color-scheme: light;
@@ -100,7 +100,7 @@ a{color:var(--blue)}
 <body>
 <main>
   <div class="top">
-    <h1>Segment Vet</h1>
+    <h1>Condition</h1>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <span class="pill" id="busy" hidden><span class="dot live"></span><span></span></span>
       <span class="pill" id="fs"><span class="dot"></span><span>Flagsmith</span></span>
@@ -183,20 +183,20 @@ function grid(n,total,color){
   for(let i=0;i<total;i++){ s+=`<circle cx="${5+(i%10)*10}" cy="${5+Math.floor(i/10)*10}" r="3.6" fill="${i<n?color:"var(--dot)"}"/>`; }
   return s+"</svg>";
 }
-const COLS=[{k:"naive",t:"Pick best result"},{k:"holdout_ttest",t:"Basic stats check"},{k:"segvet",t:"Segment Vet"}];
+const COLS=[{k:"naive",t:"Pick best result"},{k:"holdout_ttest",t:"Basic stats check"},{k:"condition",t:"Condition"}];
 function row(sc, pick, color, cols){
   return `<div class="grid g3">${cols.map(c=>{ const v=sc[c.k], n=pick(v);
     return `<div class="who"><div class="t">${c.t}</div><div class="big" style="color:${n===0?"var(--good)":color}">${n}<small> / ${S.evals.gate_a.trials}</small></div>${grid(n,S.evals.gate_a.trials,color)}</div>`; }).join("")}</div>`;
 }
 function evals(){
-  const ea=S.evals.gate_a; if(!ea){ $("#fake").innerHTML=`<p class="note">Run: uv run segvet eval</p>`; return; }
+  const ea=S.evals.gate_a; if(!ea){ $("#fake").innerHTML=`<p class="note">Run: uv run condition eval</p>`; return; }
   const nul=ea.scenarios.find(s=>/no real effect/i.test(s.truth));
   const med=ea.scenarios.find(s=>/womens buyers.*\+0\.02/.test(s.name));
   const tiny=ea.scenarios.find(s=>/womens buyers.*\+0\.01/.test(s.name));
   $("#fake").innerHTML=row(nul, v=>v.shipped, "var(--bad)", COLS);
   if(med){ $("#realsub").textContent="100 tests with a real +2 point lift added. Higher is better.";
     $("#found").innerHTML=row(med, v=>v.correct, "var(--good)", COLS.slice(1)); }
-  if(tiny&&nul) $("#tradeoff").textContent=`Trade-off: for very small effects (+1 point) a plain holdout without a stats check detects more (${tiny.simple_holdout.correct} vs ${tiny.segvet.correct}), but ships ${nul.simple_holdout.shipped} fake results out of 100.`;
+  if(tiny&&nul) $("#tradeoff").textContent=`Trade-off: for very small effects (+1 point) a plain holdout without a stats check detects more (${tiny.simple_holdout.correct} vs ${tiny.condition.correct}), but ships ${nul.simple_holdout.shipped} fake results out of 100.`;
 }
 
 function real(){
@@ -214,10 +214,10 @@ function real(){
 }
 
 function traps(){
-  const eb=S.evals.gate_b; if(!eb){ $("#traps").innerHTML=`<p class="note">Run: uv run segvet eval</p>`; return; }
+  const eb=S.evals.gate_b; if(!eb){ $("#traps").innerHTML=`<p class="note">Run: uv run condition eval</p>`; return; }
   const s=eb.summary;
   $("#traps").innerHTML=`<div class="vs2"><div style="background:var(--bad-bg)"><div class="k">Flagsmith alone</div><div class="v" style="color:var(--bad)">0 warnings</div></div>
-      <div style="background:var(--good-bg)"><div class="k">Segment Vet</div><div class="v" style="color:var(--good)">${s.caught} / ${s.harmful} caught</div></div></div>
+      <div style="background:var(--good-bg)"><div class="k">Condition</div><div class="v" style="color:var(--good)">${s.caught} / ${s.harmful} caught</div></div></div>
     <p class="note">${s.blocked} blocked, ${s.caught-s.blocked} warned. ${s.false_alarms} of ${s.safe} safe changes blocked. Flagsmith's lack of warning was observed live in 3 cases, the rest from its source code.</p>`;
 }
 

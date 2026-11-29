@@ -19,7 +19,7 @@ from typing import Any
 
 import numpy as np
 
-from segvet.types import Policy, Unit
+from condition.types import Policy, Unit
 
 RUN_DIR = Path("run")
 

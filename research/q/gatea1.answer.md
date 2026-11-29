@@ -1,5 +1,5 @@
 ```python
-# src/segvet/data.py
+# src/condition/data.py
 """The demo experiment as Units (docs/INTERFACES.md).
 
 Hillstrom's MineThatData e-mail dataset is the demo's real, randomised
@@ -108,7 +108,7 @@ def outcome_value(unit: Unit, outcome: str) -> float:
 ```
 
 ```python
-# src/segvet/prereg.py
+# src/condition/prereg.py
 """Freeze the split and the question before any search (PLAN.md §3.2).
 
 Pre-registration is what makes a test set a test set: the held-out ids are
@@ -126,7 +126,7 @@ from pathlib import Path
 
 import numpy as np
 
-from segvet.data import Unit
+from condition.data import Unit
 
 DEFAULT_PATH = Path("run/prereg.json")
 
@@ -229,7 +229,7 @@ def split_units(units: list[Unit], frozen: PreReg) -> tuple[list[Unit], list[Uni
 ```
 
 ```python
-# src/segvet/gate_a.py
+# src/condition/gate_a.py
 """Gate A: is the held-out gain real?
 
 A candidate is a *complete* policy - every unit is served some arm - and its
@@ -255,7 +255,7 @@ import numpy as np
 from flag_engine.segments.evaluator import MATCHERS_BY_OPERATOR
 from typing_extensions import TypedDict
 
-from segvet.data import ARMS, TraitRecord, TraitValue, Unit, outcome_value
+from condition.data import ARMS, TraitRecord, TraitValue, Unit, outcome_value
 
 ARM_IDS: dict[str, int] = {arm: index for index, arm in enumerate(ARMS)}
 NO_ARM = ARM_IDS["none"]
@@ -818,7 +818,7 @@ def run_gate_a(
 ```
 
 ```python
-# src/segvet/candidates.py
+# src/condition/candidates.py
 """Candidate policies, generated from train units only.
 
 Two sources, one gate. A greedy search over the rule shapes Flagsmith itself
@@ -837,8 +837,8 @@ from typing import Iterable, Sequence
 
 import numpy as np
 
-from segvet.data import ARMS, TraitValue, Unit
-from segvet.gate_a import (
+from condition.data import ARMS, TraitValue, Unit
+from condition.gate_a import (
     ARM_IDS,
     Condition,
     Objective,
@@ -1151,7 +1151,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from segvet import candidates, data, gate_a
+from condition import candidates, data, gate_a
 
 HILLSTROM = Path("data/hillstrom.csv")
 
@@ -1168,7 +1168,7 @@ def units() -> list[data.Unit]:
 @pytest.fixture(scope="module")
 def split(units: list[data.Unit], tmp_path_factory: pytest.TempPathFactory):
     path = tmp_path_factory.mktemp("run") / "prereg.json"
-    from segvet.prereg import prereg, split_units
+    from condition.prereg import prereg, split_units
 
     frozen = prereg(
         units,

@@ -1,4 +1,4 @@
-"""segvet.evals: fast checks on small inputs (the full run is `uv run python -m segvet.evals`)."""
+"""condition.evals: fast checks on small inputs (the full run is `uv run python -m condition.evals`)."""
 
 from __future__ import annotations
 
@@ -8,9 +8,9 @@ from collections import Counter
 import numpy as np
 import pytest
 
-from segvet import evals
-from segvet.data import load_csv
-from segvet.harness import load_document
+from condition import evals
+from condition.data import load_csv
+from condition.harness import load_document
 
 
 needs_doc = pytest.mark.skipif(not evals.ENV_DOC.exists(),
@@ -43,7 +43,7 @@ def test_plant__raises_segment_rate_by_about_delta_and_nothing_else(units):
 
 
 def test_split__matches_prereg(units, tmp_path):
-    from segvet.prereg import prereg
+    from condition.prereg import prereg
 
     pr = prereg(units, "global", seed=11, path=tmp_path / "p.json")
     _, test = evals.split(units, 11)
@@ -65,7 +65,7 @@ def test_gate_a_eval__schema_and_null_has_no_correct(units, tmp_path):
     assert res["labels"]["naive"] == "no holdout (in-sample pick)"
     assert "Flagsmith alone" not in res["method"]
     null = res["scenarios"][0]
-    assert null["truth"].startswith("no real effect") and null["segvet"]["correct"] == 0 and null["naive"]["correct"] == 0
+    assert null["truth"].startswith("no real effect") and null["condition"]["correct"] == 0 and null["naive"]["correct"] == 0
     for s in res["scenarios"]:
         for k in evals.METHODS:
             b = s[k]
@@ -85,7 +85,7 @@ def test_gate_a_eval__schema_and_null_has_no_correct(units, tmp_path):
 
 
 def test_holdout_picks__share_split_and_pick(units):
-    from segvet.prereg import CONTEXTS
+    from condition.prereg import CONTEXTS
 
     p = evals.holdout_picks(units[:12000], CONTEXTS["global"], 5, 200)
     sh, tt = p["simple_holdout"], p["holdout_ttest"]
@@ -122,12 +122,12 @@ def test_gate_b_eval__small_population(units):
         fa = c["flagsmith_alone"]
         assert fa["basis"] and fa["observed_live"] == (c["id"] in {"F1", "F12", "F7"})
         assert fa["accepted"] is (True if fa["observed_live"] else None)
-        assert set(c["segvet"]) >= {"caught", "severity", "code", "message", "any_warning"}
+        assert set(c["condition"]) >= {"caught", "severity", "code", "message", "any_warning"}
     s = res["summary"]
     assert res["suite"] == "known-trap regression suite" and "cannot measure detection of unknown" in res["method"]
     assert s["harmful"] == len(harm) and s["safe"] == len(safe)
-    assert s["caught"] == sum(c["segvet"]["caught"] for c in harm)
-    assert s["safe_with_any_warning"] == sum(c["segvet"]["any_warning"] for c in safe) >= s["false_alarms"]
+    assert s["caught"] == sum(c["condition"]["caught"] for c in harm)
+    assert s["safe_with_any_warning"] == sum(c["condition"]["any_warning"] for c in safe) >= s["false_alarms"]
     # distinct users: at least the largest case, at most the population, at most the per-case sum
     per = [c["users_affected"] for c in harm]
     assert max(per) <= s["distinct_users_at_risk"] <= min(res["population"], sum(per))

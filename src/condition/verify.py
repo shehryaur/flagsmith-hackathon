@@ -1,9 +1,9 @@
 """After apply: re-pull, re-audit, and prove offline == policy == live (PLAN §3.2 stage 8).
 
 1. ``flagsmith environment document`` -> ``run/env_after_apply.json``.
-2. Offline: Flagsmith's engine (``segvet.harness``: official SDK mappers + flag_engine) on that
+2. Offline: Flagsmith's engine (``condition.harness``: official SDK mappers + flag_engine) on that
    document, for every unit, must serve exactly the variant the policy assigns
-   (``segvet.gate_a.UnitIndex.assign``, the matcher Gate A used).
+   (``condition.gate_a.UnitIndex.assign``, the matcher Gate A used).
 3. Re-audit: Gate B ``doc_before`` (from the plan) vs the live document must not be blocking and
    must show the flips Gate B predicted.
 4. Live parity: a seeded sample through ``flagsmith evaluate <feature> --identity <id> --trait k=v
@@ -22,7 +22,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from segvet.apply import (
+from condition.apply import (
     RUN_DIR,
     ApplyError,
     environment_document,
@@ -67,9 +67,9 @@ def _sample(population: Sequence[Mapping[str, Any]], expected: Sequence[Any], n:
 
 def verify(run_dir: str | Path = RUN_DIR, *, population: Sequence[Mapping[str, Any]], population_source: str = "",
            live_sample: int = 50, seed: int = 7, workers: int = 8) -> dict[str, Any]:
-    from segvet.gate_a import UnitIndex
-    from segvet.gate_b import check_change
-    from segvet.harness import Evaluator
+    from condition.gate_a import UnitIndex
+    from condition.gate_b import check_change
+    from condition.harness import Evaluator
 
     run_dir = Path(run_dir)
     plan = load_approved(run_dir)

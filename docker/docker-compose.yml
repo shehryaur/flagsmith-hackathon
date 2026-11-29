@@ -1,7 +1,7 @@
-# Segment Vet: copied from vendor/src/flagsmith/docker-compose.yml.
-# Changes: Postgres published on 127.0.0.1:5432 (segvet ingest reads the events table);
-# LOCAL DEV ONLY: throwaway credentials below, ports bound to 127.0.0.1. Image tag pinned (FLAGSMITH_IMAGE_TAG); project name fixed to 'segvet'.
-name: segvet
+# Condition: copied from vendor/src/flagsmith/docker-compose.yml.
+# Changes: Postgres published on 127.0.0.1:5432 (condition ingest reads the events table);
+# LOCAL DEV ONLY: throwaway credentials below, ports bound to 127.0.0.1. Image tag pinned (FLAGSMITH_IMAGE_TAG); project name fixed to 'condition'.
+name: condition
 # See https://docs.flagsmith.com/deployment/docker for more information on running Flagsmith in Docker
 # This Docker Compose file will run the entire Flagsmith Platform
 
@@ -54,7 +54,7 @@ services:
       POSTGRES_DB: flagsmith
     container_name: flagsmith_postgres
     ports:
-      - 127.0.0.1:${SEGVET_PG_PORT:-5432}:5432
+      - 127.0.0.1:${CONDITION_PG_PORT:-5432}:5432
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:

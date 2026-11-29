@@ -7,9 +7,9 @@ Measured by `uv run python scripts/demo/measure_tokens.py` against the live inst
 | environment document | `flagsmith environment document` | 971 | `--jq '<feature, value, enabled>'` | 16 | 98% |
 | evaluate (all flags) | `evaluate --identity --json` | 85 | `evaluate email_campaign --jq .value` | 3 | 96% |
 | evaluate (one flag) | `evaluate email_campaign --json` | 47 | `evaluate email_campaign --jq .value` | 3 | 94% |
-| segvet run (Gate A report) | `segvet run --json` | 6,538 | `jq <rec + verdicts>` | 184 | 97% |
+| condition run (Gate A report) | `condition run --json` | 6,538 | `jq <rec + verdicts>` | 184 | 97% |
 | gate-b plan (vs full plan.json) | `cat run/plan.json` | 719 | `jq <plan summary>` | 79 | 89% |
-| verify | `segvet verify --json` | 258 | `jq <ok, agreement, live>` | 22 | 91% |
+| verify | `condition verify --json` | 258 | `jq <ok, agreement, live>` | 22 | 91% |
 
 ## A whole skill-driven run (Gate A -> plan -> approve -> apply -> verify -> rollback)
 
@@ -17,12 +17,12 @@ Measured by `uv run python scripts/demo/measure_tokens.py` against the live inst
 |---|---:|
 | SKILL.md (loaded once) | 914 |
 | the 6 commands the agent writes | 199 |
-| read: `segvet run --source flagsmith --context global --seed 7 --json` (projected) | 184 |
-| read: `segvet gate-b --report run/global --json` (projected) | 79 |
-| read: `segvet approve --yes --json` (projected) | 39 |
-| read: `segvet apply --plan-hash 0123456789ab --json` (projected) | 16 |
-| read: `segvet verify --json` (projected) | 22 |
-| read: `segvet rollback --json` (projected) | 19 |
+| read: `condition run --source flagsmith --context global --seed 7 --json` (projected) | 184 |
+| read: `condition gate-b --report run/global --json` (projected) | 79 |
+| read: `condition approve --yes --json` (projected) | 39 |
+| read: `condition apply --plan-hash 0123456789ab --json` (projected) | 16 |
+| read: `condition verify --json` (projected) | 22 |
+| read: `condition rollback --json` (projected) | 19 |
 | **total, skill with --json + jq** | **1,472** |
 | same run reading full outputs (no skill, plus 2 environment documents) | 9,904 |
 

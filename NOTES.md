@@ -10,7 +10,7 @@ _Written by the infra agent, 2026-11-28. Every command below was actually run. O
 |---|---|
 | Docker runtime | colima 0.10.3 (`colima start --cpu 4 --memory 8 --disk 60`), Docker 29.10.1, compose plugin via `cliPluginsExtraDirs` in `~/.docker/config.json` |
 | Flagsmith image | `docker.flagsmith.com/flagsmith/flagsmith:latest` = **2.295.2** (`/version/`: `experimentation_enabled: true, is_saas: false`), the same version as `vendor/src/flagsmith`. Pin it with `FLAGSMITH_IMAGE_TAG=2.295.2` |
-| Compose | `docker/docker-compose.yml` (a copy of the vendor file). Changes: project name `segvet`; Postgres published on **127.0.0.1:5432**; task processor bound to 127.0.0.1:8001; image tag variable. The task processor is required (`TASK_RUN_METHOD: TASK_PROCESSOR`) because exposures/results are computed as queued tasks |
+| Compose | `docker/docker-compose.yml` (a copy of the vendor file). Changes: project name `condition`; Postgres published on **127.0.0.1:5432**; task processor bound to 127.0.0.1:8001; image tag variable. The task processor is required (`TASK_RUN_METHOD: TASK_PROCESSOR`) because exposures/results are computed as queued tasks |
 | CLI | `flagsmith` v2.0.0 at `~/.local/bin/flagsmith` (`curl -fsSL https://get.flagsmith.com \| sh -s -- --no-modify-path`) |
 | API | http://localhost:8000. Postgres DSN `postgresql://postgres:password@localhost:5432/flagsmith` |
 
@@ -43,20 +43,20 @@ set -a; . ./.env; set +a                              # load the CLI env vars in
 | `FLAGSMITH_ORG_ID`, `FLAGSMITH_PROJECT_ID`, `FLAGSMITH_ENVIRONMENT_ID`, `FLAGSMITH_FEATURE_ID`, `FLAGSMITH_FEATURE_NAME` | ids (all `1` on a fresh volume), `email_campaign` |
 | `FLAGSMITH_VARIANT_OPTION_IDS` | `mens:1,womens:2` (multivariate option ids, keyed by variant key) |
 | `FLAGSMITH_WAREHOUSE_CONNECTION_ID` | Flagsmith-database warehouse connection |
-| `FLAGSMITH_ADMIN_EMAIL`, `FLAGSMITH_ADMIN_PASSWORD`, `FLAGSMITH_ADMIN_TOKEN` | superuser `admin@segvet.local`; DRF token, header `Authorization: Token <key>` (used for experiments) |
+| `FLAGSMITH_ADMIN_EMAIL`, `FLAGSMITH_ADMIN_PASSWORD`, `FLAGSMITH_ADMIN_TOKEN` | superuser `admin@condition.local`; DRF token, header `Authorization: Token <key>` (used for experiments) |
 | `FLAGSMITH_EXPERIMENT_ID`, `FLAGSMITH_EXPERIMENT_STARTED_AT`, `FLAGSMITH_METRIC_IDS` | from experiment.py (`visit:1,conversion:2,spend:3`) |
-| `SEGVET_PG_DSN`, `SEGVET_EVENTS_TABLE` | `postgresql://postgres:password@localhost:5432/flagsmith`, `experimentation_sdkexperimentationevent` |
+| `CONDITION_PG_DSN`, `CONDITION_EVENTS_TABLE` | `postgresql://postgres:password@localhost:5432/flagsmith`, `experimentation_sdkexperimentationevent` |
 
 ### How bootstrap.py does each step (verified against `vendor/src/flagsmith/api`)
 
 | Step | Call | Source |
 |---|---|---|
-| Admin user | `docker exec -i segvet-flagsmith-1 python manage.py shell` with a script on **stdin** (password never in argv): `FFAdminUser.objects.create_superuser(..., sign_up_type="NO_INVITE")` or `set_password` if it already exists | `users/models.py` |
+| Admin user | `docker exec -i condition-flagsmith-1 python manage.py shell` with a script on **stdin** (password never in argv): `FFAdminUser.objects.create_superuser(..., sign_up_type="NO_INVITE")` or `set_password` if it already exists | `users/models.py` |
 | Token | `POST /api/v1/auth/login/ {"email","password"}` → `{"key"}` | `custom_auth/urls.py` |
-| Org | `POST /api/v1/organisations/ {"name":"segvet"}` | |
+| Org | `POST /api/v1/organisations/ {"name":"condition"}` | |
 | Org API key | `POST /api/v1/organisations/{id}/master-api-keys/ {"name","is_admin":true}` → `key` (shown only once; reused while it still authenticates) | `api_keys/serializers.py` |
 | Project / env | `POST /api/v1/projects/ {"name","organisation"}`, `POST /api/v1/environments/ {"name","project"}` → `api_key` | |
-| Server key | `POST /api/v1/environments/{key}/api-keys/ {"name":"segvet-server"}` → `ser.…` | `environments/serializers.py::EnvironmentAPIKeySerializer` |
+| Server key | `POST /api/v1/environments/{key}/api-keys/ {"name":"condition-server"}` → `ser.…` | `environments/serializers.py::EnvironmentAPIKeySerializer` |
 | Feature | `POST /api/v1/projects/{pid}/features/ {"name":"email_campaign","type":"MULTIVARIATE","initial_value":"none","default_enabled":true}` | |
 | Variants | `POST /api/v1/projects/{pid}/features/{fid}/mv-options/ {"feature":fid,"type":"unicode","string_value":"mens","key":"mens","default_percentage_allocation":33.33}` (same for womens). **`key` can only be set here**, not in the nested feature-create options. Exposure `value` must be the variant **key**; control's key is the reserved `"control"` | `features/multivariate/serializers.py`, `experimentation/services.py::_expected_variant_shares` |
 | Warehouse | `POST /api/v1/environments/{key}/warehouse-connections/ {"warehouse_type":"postgres","config":{"source":"flagsmith_database"}}` → 201, `status: "connected"`. One per environment (409 otherwise). Self-hosted only: refused on SaaS or a non-Postgres DB | `experimentation/warehouses/postgres.py::_validate_flagsmith_database_config`, `views.py::SDKExperimentationEventsView` (404 without it) |
@@ -67,7 +67,7 @@ set -a; . ./.env; set +a                              # load the CLI env vars in
 $ flagsmith auth status
 Instance            http://localhost:8000
 Identity            Master API key
-Organisations       segvet (1)
+Organisations       condition (1)
 Credential source   $FLAGSMITH_API_KEY_localhost_8000
 
 $ flagsmith feature list
@@ -101,7 +101,7 @@ $ docker exec flagsmith_postgres psql -U postgres -d flagsmith -c "select id,eve
   1 | $flag_exposure | email_campaign | infra-test-u1 | womens | {"womens":true} | 2026-11-28 09:08:28.358+00 | unknown
   2 | visit          |                | infra-test-u1 |        |                 | 2026-11-28 09:08:29.358+00 | unknown
 
-# from the host with psycopg (SEGVET_PG_DSN): select event, count(*) ... where environment_key=%s group by 1
+# from the host with psycopg (CONDITION_PG_DSN): select event, count(*) ... where environment_key=%s group by 1
 [('$flag_exposure', 1), ('visit', 1)]
 ```
 
@@ -165,24 +165,24 @@ Smoke-test events were purged with `scripts/infra/purge_events.sh infra-` (ident
 
 ## Replay
 
-_Written by the replay/ingest agent, 2026-11-28. All commands were run and all numbers below are real outputs. Files: `src/segvet/{replay,ingest,flagsmith_api}.py`, `tests/test_ingest.py`._
+_Written by the replay/ingest agent, 2026-11-28. All commands were run and all numbers below are real outputs. Files: `src/condition/{replay,ingest,flagsmith_api}.py`, `tests/test_ingest.py`._
 
 ### Commands
 
 ```bash
-uv run python -m segvet.replay                       # Hillstrom -> POST /api/v1/events/ (skips identifiers already exposed)
-uv run python -m segvet.replay --persist-identities 2000   # also persist 2000 identities + typed traits (PUT /api/v1/traits/bulk/, server key)
-uv run python -m segvet.replay --limit N | --purge | --prefix h | --span-minutes 30 | --dry-run
-uv run python -m segvet.replay --verify-only [--json]  # refresh exposures+results (sleeps out the 5-min throttle), compare with CSV
-uv run python -m segvet.ingest [--json] [--check-csv] [--out units.jsonl]   # units from Flagsmith's Postgres
+uv run python -m condition.replay                       # Hillstrom -> POST /api/v1/events/ (skips identifiers already exposed)
+uv run python -m condition.replay --persist-identities 2000   # also persist 2000 identities + typed traits (PUT /api/v1/traits/bulk/, server key)
+uv run python -m condition.replay --limit N | --purge | --prefix h | --span-minutes 30 | --dry-run
+uv run python -m condition.replay --verify-only [--json]  # refresh exposures+results (sleeps out the 5-min throttle), compare with CSV
+uv run python -m condition.ingest [--json] [--check-csv] [--out units.jsonl]   # units from Flagsmith's Postgres
 uv run pytest tests/test_ingest.py                   # 10 unit tests + 1 live integration test (skipped if PG unreachable)
 ```
-Both modules expose `main(argv)` for `segvet replay` / `segvet ingest`. Library entry point: `segvet.ingest.load_units_from_flagsmith(environment_key=None, feature="email_campaign") -> (units, stats)`.
+Both modules expose `main(argv)` for `condition replay` / `condition ingest`. Library entry point: `condition.ingest.load_units_from_flagsmith(environment_key=None, feature="email_campaign") -> (units, stats)`.
 
 ### What replay sends (real 2008 arms, replayed now)
 
 - Identifier `h{rownum:05d}` (CSV row 1 = `h00001`). Arm = the logged Hillstrom arm: Mens E-Mail→`mens`, Womens E-Mail→`womens`, No E-Mail→`control` (the variant **key**).
-- Per row: `$flag_exposure` (`feature_name=email_campaign`, `value=<arm>`, `traits={recency:int, history:float, mens/womens/newbie:bool, history_segment/zip_code/channel:str}`, metadata `{source: segvet-replay, dataset: hillstrom-2008, row}`), then `visit` (+1 ms) if visit=1, `conversion` (+2 ms) if conversion=1, `spend` (+3 ms, `value=<float>`) if spend>0. These names match experiment 1's metric definitions (`visit`/`conversion` occurrence, `spend` sum over `value`; `float_or_zero` reads the stored text `"29.99"`).
+- Per row: `$flag_exposure` (`feature_name=email_campaign`, `value=<arm>`, `traits={recency:int, history:float, mens/womens/newbie:bool, history_segment/zip_code/channel:str}`, metadata `{source: condition-replay, dataset: hillstrom-2008, row}`), then `visit` (+1 ms) if visit=1, `conversion` (+2 ms) if conversion=1, `spend` (+3 ms, `value=<float>`) if spend>0. These names match experiment 1's metric definitions (`visit`/`conversion` occurrence, `spend` sum over `value`; `float_or_zero` reads the stored text `"29.99"`).
 - Timestamps: rows spread evenly over `[max(now−span, started_at+1s), now−5s]`, fixed when the script starts, so every event is after `started_at`, inside 10 days, and already in the past when the refresh runs.
 - Batches capped at 1.8 MB: 74,550 events in 14 POSTs, all `accepted`, 0 rejected, **about 6 s**. Persisting 2,000 identities × 8 traits took **3.9 s** (traits come out typed correctly: `history` float 142.44, `recency` int 10, `mens` bool).
 - Rerunning is a no-op: `0 identities to post (64000 already present)`.
@@ -200,7 +200,7 @@ inference (spend):      mens 1.1793 [0.5443, 1.8143] ctw 0.9999   | womens 0.650
 ```
 These equal the CSV **exactly** (n, sums and spend totals to the cent).
 
-### Ingest from Postgres (`python -m segvet.ingest --check-csv`, 0.6 s)
+### Ingest from Postgres (`python -m condition.ingest --check-csv`, 0.6 s)
 
 `units=64000 identities=64000 quarantined=0 duplicate_exposure_events=0`; per arm identical to the Flagsmith results above; `csv_check: {matched_units: 64000, mismatches: {}, exact: true}` (arm, all 8 typed traits, visit, conversion and spend are compared unit by unit). Propensities come from the experiment's rollout config: mens 0.3333, womens 0.3333, control 0.3334 (rollout 100% × weight; control gets the remainder).
 
@@ -216,12 +216,12 @@ Ingest copies Flagsmith's logic (`results_query.py`): the window is `[started_at
 
 ## Gate A
 
-_Written by the Gate A agent, 2026-11-28. Files: `src/segvet/{types,data,prereg,candidates,gate_a,report,compile}.py`, `tests/test_{gate_a,candidates,compile}.py`. Every number below comes from an actual run (`--seed 7`, 50% held out)._
+_Written by the Gate A agent, 2026-11-28. Files: `src/condition/{types,data,prereg,candidates,gate_a,report,compile}.py`, `tests/test_{gate_a,candidates,compile}.py`. Every number below comes from an actual run (`--seed 7`, 50% held out)._
 
 ### Commands
 
 ```bash
-uv run python -m segvet.gate_a --source csv|flagsmith --context global|womens_campaign --seed 7 [--json] [--no-certify] [--force]
+uv run python -m condition.gate_a --source csv|flagsmith --context global|womens_campaign --seed 7 [--json] [--no-certify] [--force]
 #   -> run/<context>/{prereg.json, candidates.json, report.json, report.md}   (~14 s incl. engine certification)
 uv run pytest tests        # 39 passed (~33 s). NOTE: bare `uv run pytest` also collects vendor/ and errors;
                            # pyproject needs [tool.pytest.ini_options] testpaths = ["tests"] (not my file)
@@ -233,7 +233,7 @@ uv run pytest tests        # 39 passed (~33 s). NOTE: bare `uv run pytest` also 
 2. **Candidates** (`candidates.py`, train only): baselines (each arm served to everyone), the PLAN §2.1 hypotheses (`human`, labelled "formed on full data, not blind"), greedy decision lists (1–3 rules, ≤2 ANDed conditions each, bools `EQUAL "true"/"false"` only, integral cuts for int traits), and one overfit **fine-cell tree** (one rule per cell over history_segment × zip_code × channel × mens × womens × newbie, ≥30 train units; it has 237 cells).
 3. **Freeze**: the sha256 of the candidate set is written into prereg.json (`candidates_sha256`, `candidates_frozen_at`). Only then does `PreReg.test_units()` release the test rows (`test_set_opened_at`). Once the test set has been opened, a different candidate set is refused (`PreregError`), including after a reload. `--force` overrides this and records it in `history`.
 4. **Gate A** (`gate_a.py`): Hajek (self-normalised) IPS on the test set, with the known send cost subtracted exactly. Paired bootstrap: 2000 seeded resamples, the same for every policy. The candidate must beat **every** baseline (intersection-union: the binding baseline is the one with the largest p). One-sided p from the bootstrap SE, then **Holm** across all non-baseline candidates. Verdicts: PASS = Holm rejects. REFUSED if the CI upper bound < min effect, or if the result isn't significant despite enough power. NOT_ENOUGH_DATA when MDE = (z_{1-α_Holm}+z_{0.8})·SE_boot > min effect; the reason gives the n required. Secondary: spend gain with a bootstrap CI. The train ("in-sample") gain is shown next to the held-out gain.
-5. **Matching** uses Flagsmith's engine: `flag_engine` `context_matches_condition` with traits mapped by `flagsmith.mappers`, once per distinct trait value. Only the DNF AND/OR is composed in segvet. **Engine certification**: every candidate is compiled (`compile.py`), put into an environment document, and evaluated via `segvet.harness` (official mappers + `get_evaluation_result`) for all 64,000 units. **All candidates in both contexts agree on 64,000/64,000**, including the 68-segment / 408-condition fine-cell tree and the float threshold rules.
+5. **Matching** uses Flagsmith's engine: `flag_engine` `context_matches_condition` with traits mapped by `flagsmith.mappers`, once per distinct trait value. Only the DNF AND/OR is composed in condition. **Engine certification**: every candidate is compiled (`compile.py`), put into an environment document, and evaluated via `condition.harness` (official mappers + `get_evaluation_result`) for all 64,000 units. **All candidates in both contexts agree on 64,000/64,000**, including the 68-segment / 408-condition fine-cell tree and the float threshold rules.
 6. **Compile** (`compile.py`): one segment per Rule: `rules=[{"type":"ANY","rules":[{"type":"ALL","conditions":[…]}…]}]` (API list, depth 2). `cli_rules_file(spec)` gives the single rule object that `flagsmith segment create --rules @file` expects (`rulesForWrite` wraps it; `checkRuleDepth`). It enforces ≤100 conditions, values ≤1000 chars and string-only values, refuses `IN` on bools and non-`true/false` bool values, refuses PERCENTAGE_SPLIT, and allows ≤500 segments. The override is `{feature, value=variant key (or variant_values[key], e.g. control→"none" for email_campaign), enabled, priority=rule index}`. The policy default is the **environment default**, not a segment: `compile_plan()` reports whether the default must change.
 
 ### Known numbers (full 64,000, asserted in tests; both sources)
@@ -274,12 +274,12 @@ all-Mens **0.1828** · all-Womens **0.1514** · womens→W else M **0.1776** · 
 - Power: used `min(per-arm matched n)` against a 2-arm formula, which ignores IPS/paired variance. Now MDE comes from the actual paired bootstrap SE.
 - No candidate freeze or hash. Prereg refused any re-run (so the CLI could not re-run) yet allowed a new candidate set after the test was used. Now the hash is frozen, re-runs with the same set are idempotent, and a different set is refused.
 - Matching called the engine's `MATCHERS_BY_OPERATOR` directly, skipping `context_matches_condition` and the SDK trait mapping (wrong for IN / IS_SET). Now it goes through the full condition path.
-- compile: the CLI's `--rules @file` takes a **single** rule object, not the API list. Added `cli_rules_file`. Now refuses IN on bools, non-string values, PERCENTAGE_SPLIT, and >500 segments. test_compile used 200 synthetic traits and a hand-rolled policy oracle. Now it covers all 64,000 Hillstrom records via `segvet.harness`, plus an engine-independent truth check.
+- compile: the CLI's `--rules @file` takes a **single** rule object, not the API list. Added `cli_rules_file`. Now refuses IN on bools, non-string values, PERCENTAGE_SPLIT, and >500 segments. test_compile used 200 synthetic traits and a hand-rolled policy oracle. Now it covers all 64,000 Hillstrom records via `condition.harness`, plus an engine-independent truth check.
 - Its womens test at c=0.02 already hedged ("refusal would be honest"); with the corrected stats the honest verdict is NOT_ENOUGH_DATA.
 
 ## Gate B
 
-_Written by the Gate B agent, 2026-11-28. Every number below comes from a real run against the local Flagsmith 2.295.2. Files: `src/segvet/{harness,gate_b,lint}.py`, `tests/test_{harness,gate_b,lint}.py` (52 tests, including 1 live parity test), `scripts/findings/live_{common,parity,f1,f1_excluded}.py`. JSON outputs: `run/live_f1.json`, `run/live_f1_excluded.json`._
+_Written by the Gate B agent, 2026-11-28. Every number below comes from a real run against the local Flagsmith 2.295.2. Files: `src/condition/{harness,gate_b,lint}.py`, `tests/test_{harness,gate_b,lint}.py` (52 tests, including 1 live parity test), `scripts/findings/live_{common,parity,f1,f1_excluded}.py`. JSON outputs: `run/live_f1.json`, `run/live_f1_excluded.json`._
 
 ### Commands
 
@@ -287,7 +287,7 @@ _Written by the Gate B agent, 2026-11-28. Every number below comes from a real r
 uv run python scripts/findings/live_parity.py [--n 2000] [--feature email_campaign] [--json]   # offline vs `flagsmith evaluate --identity`
 uv run python scripts/findings/live_f1.py [--keep]           # F1 + F7 on a throwaway feature, then cleanup (~25 s)
 uv run python scripts/findings/live_f1_excluded.py [--keep]  # F12 + F1 + Flagsmith's excluded_identities, throwaway experiment (~35 s)
-uv run pytest tests/test_harness.py tests/test_gate_b.py tests/test_lint.py   # SEGVET_LIVE=0 skips the live test
+uv run pytest tests/test_harness.py tests/test_gate_b.py tests/test_lint.py   # CONDITION_LIVE=0 skips the live test
 ```
 Library: `harness.Evaluator(doc).evaluate(id, traits)`, `harness.load_persisted_population()` (identities + typed traits from Postgres; the document carries no identities), `gate_b.check_change(before, after, pop, running)`, `lint.lint_rules(rules, trait_types)`, `lint.lint_document(doc)`.
 
@@ -296,7 +296,7 @@ Library: `harness.Evaluator(doc).evaluate(id, traits)`, `harness.load_persisted_
 | Check | Result |
 |---|---|
 | **Parity**: offline harness vs `flagsmith evaluate email_campaign --identity hNNNNN --trait …` | **2000/2000** identical value, variant, enabled **and** reason (control 711 / mens 628 / womens 661). 0.02 s offline vs 7 s live (8 threads) |
-| **F1 live** (`live_f1.py`, throwaway `segvet_f1_demo`, A/B 50/50, segment `womens == true` = 1,122 of 2,000 identities, override with identical explicit A 50 / B 50) | 3 runs: predicted **594 / 540 / 548** re-bucketed = live observed **594 / 540 / 548**, **same identity set** every time (48–53 %). Count varies by run because every run creates new feature states, so new seeds |
+| **F1 live** (`live_f1.py`, throwaway `condition_f1_demo`, A/B 50/50, segment `womens == true` = 1,122 of 2,000 identities, override with identical explicit A 50 / B 50) | 3 runs: predicted **594 / 540 / 548** re-bucketed = live observed **594 / 540 / 548**, **same identity set** every time (48–53 %). Count varies by run because every run creates new feature states, so new seeds |
 | **F1 → Flagsmith's own number** (`live_f1_excluded.py`, throwaway experiment, every identity exposed before and after the change) | 5 runs: gate_b predicted **577 / 553 / 563** (+ 2 more on 2026-11-28 during the dashboard session: **567 / 551**) = live flips = Flagsmith `excluded_identities` **577 / 553 / 563 / 567 / 551** (run/live_f1_history.jsonl); e.g. `new_identities {A: 692, B: 755}` = 2000 − 553. Loop closed |
 | **F12 live** (experiment *create* re-buckets before start) | Infra's 300-identity probe: predicted **193** = observed **193** (offline matched the live probe 300/300 before and after). Throwaway experiments: **987, 1026, 1000, 1014, 1023, 999, 1002, 974** of 2,000 predicted = observed (≈ 50 %, as expected for 2 arms). On the persisted 2,000 with email_campaign's 3 arms: 1,346 (67 %) |
 | **F7 live** | Reproduced **only through the classic v1 API** (dashboard path: `POST /features/feature-segments/` + `POST /features/featurestates/`): override has 0 mv values, gate_b predicted 433 identities split-stopped, live gives all 433 `control`. **The CLI (`PATCH /api/__future__/…`) is immune**: it copies the default's variants into a new override (`features/future/services.py:223`) |
@@ -308,7 +308,7 @@ Experiment 1 was never touched: still `running`, `excluded_identities: 0`, 64,00
 - Variant hash = `[feature-context key, identity key]`. The key is the document's `django_id`, which Core sets to `mv_hashing_seed` (`api/util/mappers/engine.py:160`), the same key the server uses (`api/evaluation/mappers.py:334`). Variant order: SDK priority = mv value `id`; Core = index sorted by `id`. Same order.
 - Identity key: the engine fills `f"{env key}_{identifier}"` when none is set (`get_enriched_context`) = Core `composite_key`. When `use_identity_composite_key_for_hashing` is off, Core hashes the identity's **DB id** for persisted identities, which the document can't provide (pass `key=` per unit).
 - **Draft bug: F1 detection compared `variant` only.** CLI-created options have `key: null`, so the engine reports `variant: None` for A and B alike. A and B are now told apart by (variant, value). The draft would have reported 0 here.
-- **Draft bug: F1 gated on "weights unchanged for the whole feature"** (set of allocation tuples across all feature states), so any reweighting anywhere hid every re-bucket. Now classified per identity: same (variant, weight) list but a different serving seed → F1. Cause names the move, e.g. `553 moved from segment 'experiment-7-rollout' (seed 28) to segment 'segvet-f1x-womens' (seed 29)`. `harness` now returns `served_by[feature] = {key, source, variants}` (precedence replicated from `evaluate_segments/_wins_over`).
+- **Draft bug: F1 gated on "weights unchanged for the whole feature"** (set of allocation tuples across all feature states), so any reweighting anywhere hid every re-bucket. Now classified per identity: same (variant, weight) list but a different serving seed → F1. Cause names the move, e.g. `553 moved from segment 'experiment-7-rollout' (seed 28) to segment 'condition-f1x-womens' (seed 29)`. `harness` now returns `served_by[feature] = {key, source, variants}` (precedence replicated from `evaluate_segments/_wins_over`).
 - **My own bug, caught live:** Core stamps `metadata.experiment` on **every** override of an experiment's feature (`in_experiment: false`); only the rollout override has `in_experiment: true`. Treating "has experiment metadata" as F12 hid the user's F1 (gate_b said 0, Flagsmith said 577). Fixed. Also, `metadata.experiment` appears only **after start**, so running-experiment auto-detection reads both documents.
 - Draft harness used `inspect.signature` to guess mapper arguments and set the identity key with a hand-rolled composite. Replaced by the SDK's own `LocalEvaluation` sequence.
 - F10 confirmed: cohort conditions use property `flagsmith_cohort_<id>` (`cohorts/constants.py`); remote evaluation merges `system_traits` (`evaluation/mappers.py`), and the SDK document excludes them (`util/mappers/sdk.py::SDK_DOCUMENT_EXCLUDE`).
@@ -333,22 +333,22 @@ Reproduced live: **F1, F7 (v1 API path only), F11 (infra), F12**. Offline engine
 
 ## Integration
 
-_Written by the integration agent, 2026-11-28. Files: `src/segvet/{approve,apply,verify,cli}.py`, `skills/segment-vet/{SKILL.md,references/flagsmith-traps.md}`, `tests/test_{apply,cli}.py`, `scripts/demo/{full_demo.sh,measure_tokens.py,fixture_policy.json}`, `docs/TOKENS.md`. Everything below was run against the live instance._
+_Written by the integration agent, 2026-11-28. Files: `src/condition/{approve,apply,verify,cli}.py`, `skills/condition/{SKILL.md,references/flagsmith-traps.md}`, `tests/test_{apply,cli}.py`, `scripts/demo/{full_demo.sh,measure_tokens.py,fixture_policy.json}`, `docs/TOKENS.md`. Everything below was run against the live instance._
 
 ### Commands
 
 ```bash
-uv run segvet --help        # run gate-b lint replay ingest approve apply rollback verify findings (all take --json)
-uv run segvet run --source flagsmith --context global --seed 7 --json          # = python -m segvet.gate_a
-uv run segvet gate-b --report run/global [--feature email_campaign_policy] [--json]   # compile + simulate + Gate B -> run/plan.json; exit 2 = BLOCKED
-uv run segvet gate-b --report run/womens_campaign --candidate "<name>" --override-verdict NOT_ENOUGH_DATA --reason "..."   # non-PASS: explicit, recorded, red at approval
-uv run segvet gate-b --policy scripts/demo/fixture_policy.json                  # any Policy file (marked "not Gate A vetted")
-uv run segvet gate-b --before a.json --after b.json --population units          # raw two-document mode
-uv run segvet approve [--yes] [--allow-rebucket]       # renders plan + Gate B, [y/N], seals run/approved_plan.json
-uv run segvet apply [--dry-run] [--plan-hash <prefix>] # flagsmith CLI only; log run/apply_log.jsonl; record run/applied.json
-uv run segvet verify [--live-sample 50]                # re-pull + re-audit + offline parity (all units) + live evaluate parity
-uv run segvet rollback [--dry-run]                     # removes exactly what applied.json says was created
-uv run segvet lint <rules.json> | --plan run/plan.json ; uv run segvet findings [--live]
+uv run condition --help        # run gate-b lint replay ingest approve apply rollback verify findings (all take --json)
+uv run condition run --source flagsmith --context global --seed 7 --json          # = python -m condition.gate_a
+uv run condition gate-b --report run/global [--feature email_campaign_policy] [--json]   # compile + simulate + Gate B -> run/plan.json; exit 2 = BLOCKED
+uv run condition gate-b --report run/womens_campaign --candidate "<name>" --override-verdict NOT_ENOUGH_DATA --reason "..."   # non-PASS: explicit, recorded, red at approval
+uv run condition gate-b --policy scripts/demo/fixture_policy.json                  # any Policy file (marked "not Gate A vetted")
+uv run condition gate-b --before a.json --after b.json --population units          # raw two-document mode
+uv run condition approve [--yes] [--allow-rebucket]       # renders plan + Gate B, [y/N], seals run/approved_plan.json
+uv run condition apply [--dry-run] [--plan-hash <prefix>] # flagsmith CLI only; log run/apply_log.jsonl; record run/applied.json
+uv run condition verify [--live-sample 50]                # re-pull + re-audit + offline parity (all units) + live evaluate parity
+uv run condition rollback [--dry-run]                     # removes exactly what applied.json says was created
+uv run condition lint <rules.json> | --plan run/plan.json ; uv run condition findings [--live]
 scripts/demo/full_demo.sh                              # whole PLAN §6 story, unattended, ~56 s, exit 0
 uv run python scripts/demo/measure_tokens.py           # -> docs/TOKENS.md
 ```
@@ -388,4 +388,4 @@ Population (`--population`): `units` (default; traits of all 64,000 exposed iden
 
 - Gate B reports `womens→womens` as a flip when a split variant becomes a fixed value of the same string (variant `womens` -> `None`). That is technically a change, but it inflates the FLIP count for the naive unsafe plan (Gate B's code, not changed).
 - The FLIP message for a brand-new feature shows empty transitions `()` (before = no flag). Cosmetic, in gate_b.
-- `segvet run` re-uses `run/<context>/prereg.json` (idempotent with the same candidates); `--force` is recorded.
+- `condition run` re-uses `run/<context>/prereg.json` (idempotent with the same candidates); `--force` is recorded.

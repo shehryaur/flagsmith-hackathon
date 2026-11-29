@@ -1,4 +1,4 @@
-# Segment Vet
+# Condition
 
 **A Flagsmith segment engineer that refuses to fool you.** Built on self-hosted open-source Flagsmith for Toggle Wars.
 
@@ -6,7 +6,7 @@
 
 ## 1. Pitch
 
-Point Segment Vet at a real Flagsmith experiment. It engineers candidate segments (who should get which variant), tests every one on held-out customers it never saw, and **refuses the ones that don't hold up, showing the number that killed them**. For the survivors, it runs Flagsmith's own engine over every user before writing anything, catching what Flagsmith won't tell you: users silently reshuffled out of a running test, conditions that can never match, and rules your server and your Node SDK disagree on. A human approves the survivors; it applies them through the `flagsmith` CLI. Most targeting tools show you the in-sample win. This one shows you why it usually isn't real. **It refuses more than it ships. That's the point.**
+Point Condition at a real Flagsmith experiment. It engineers candidate segments (who should get which variant), tests every one on held-out customers it never saw, and **refuses the ones that don't hold up, showing the number that killed them**. For the survivors, it runs Flagsmith's own engine over every user before writing anything, catching what Flagsmith won't tell you: users silently reshuffled out of a running test, conditions that can never match, and rules your server and your Node SDK disagree on. A human approves the survivors; it applies them through the `flagsmith` CLI. Most targeting tools show you the in-sample win. This one shows you why it usually isn't real. **It refuses more than it ships. That's the point.**
 
 ---
 
@@ -71,8 +71,8 @@ What remains is honest statistics. That is on purpose: the moat is the refusal a
 
 ## 5. Where AI is and isn't
 
-- **Is:** an optional candidate generator (it reads the trait schema and experiment description, writes `{name, rationale, conditions}`); the coding agent driving the skill (run `segvet`, read `--json`, explain, stop for approval).
-- **Isn't:** labels, effect estimates, verdicts, or safety checks. Those are randomized data, statistics, and Flagsmith's engine. CI greps `src/segvet/` for model calls; the only permitted location is the isolated `src/segvet/llm_candidates.py`.
+- **Is:** an optional candidate generator (it reads the trait schema and experiment description, writes `{name, rationale, conditions}`); the coding agent driving the skill (run `condition`, read `--json`, explain, stop for approval).
+- **Isn't:** labels, effect estimates, verdicts, or safety checks. Those are randomized data, statistics, and Flagsmith's engine. CI greps `src/condition/` for model calls; the only permitted location is the isolated `src/condition/llm_candidates.py`.
 - **During design:** SubQ's long-context model (`subq-savant-1.4` in the review rounds) read the entire Flagsmith source in context across four review rounds; Claude did code/engine verification. Agents integrated and tested the modules.
 - **Cost:** core is local, deterministic code; agent use is a few small calls per run, with `--json`/`--jq` keeping payloads small.
 
@@ -87,13 +87,13 @@ scripts/infra/up.sh                              # colima + compose up, waits fo
 uv run python scripts/infra/bootstrap.py [-v]     # admin, org, keys, project, env, feature, warehouse -> .env
 uv run python scripts/infra/experiment.py --create   # metrics + experiment (status created)
 uv run python scripts/infra/experiment.py --start    # running; writes FLAGSMITH_EXPERIMENT_STARTED_AT
-uv run python -m segvet.replay                    # Hillstrom -> POST /api/v1/events/
-uv run python -m segvet.gate_a --source flagsmith --context global --seed 7
+uv run python -m condition.replay                    # Hillstrom -> POST /api/v1/events/
+uv run python -m condition.gate_a --source flagsmith --context global --seed 7
 ```
 
-Then the write path: `segvet gate-b` (`<TBD>` exact arguments) → approve `<TBD>` → `segvet apply` `<TBD>` → `segvet verify` `<TBD>` → rollback `<TBD>`.
+Then the write path: `condition gate-b` (`<TBD>` exact arguments) → approve `<TBD>` → `condition apply` `<TBD>` → `condition verify` `<TBD>` → rollback `<TBD>`.
 
-Only `gate-b`, `lint`, `apply`, `verify` are recorded as CLI subcommands in `docs/INTERFACES.md`; their full invocations are not yet recorded in the notes. Useful extras: `uv run python -m segvet.ingest --check-csv`, `uv run pytest tests`, `scripts/infra/down.sh [--wipe]`.
+Only `gate-b`, `lint`, `apply`, `verify` are recorded as CLI subcommands in `docs/INTERFACES.md`; their full invocations are not yet recorded in the notes. Useful extras: `uv run python -m condition.ingest --check-csv`, `uv run pytest tests`, `scripts/infra/down.sh [--wipe]`.
 
 ---
 
@@ -117,7 +117,7 @@ prereg.py ─► candidates.py (search | llm) ─► gate_a.py (IPS, CI, multipl
                                      report.py (report card: table, JSON, markdown)
 ```
 
-**Modules** (`src/segvet/`): `types`, `data`, `prereg`, `candidates`, `gate_a`, `compile`, `report`, `replay`, `ingest`, `flagsmith_api`, `harness`, `gate_b`, `lint`, `cli`, optional `llm_candidates`. Skill: `skills/segment-vet/SKILL.md`.
+**Modules** (`src/condition/`): `types`, `data`, `prereg`, `candidates`, `gate_a`, `compile`, `report`, `replay`, `ingest`, `flagsmith_api`, `harness`, `gate_b`, `lint`, `cli`, optional `llm_candidates`. Skill: `skills/condition/SKILL.md`.
 
 ---
 
@@ -152,10 +152,10 @@ docs/INTERFACES.md                 module contracts
 docker/docker-compose.yml          self-hosted Flagsmith stack
 scripts/infra/{up,down,purge_events}.sh, {bootstrap,experiment}.py
 scripts/findings/                  one-command repros for executed findings
-src/segvet/                        types data prereg candidates gate_a compile report
+src/condition/                        types data prereg candidates gate_a compile report
                                    replay ingest flagsmith_api harness gate_b lint cli
                                    llm_candidates (optional, isolated)
-skills/segment-vet/SKILL.md         agent workflow (stop for approval)
+skills/condition/SKILL.md         agent workflow (stop for approval)
 tests/                             unit + live integration tests
 run/<context>/                     prereg.json, candidates.json, report.{json,md}
 research/                          review transcripts and Gate A review

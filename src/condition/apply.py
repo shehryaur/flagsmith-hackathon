@@ -31,7 +31,7 @@ from typing import Any
 
 import requests
 
-from segvet import flagsmith_api
+from condition import flagsmith_api
 
 RUN_DIR = Path("run")
 PLAN_NAME = "plan.json"
@@ -196,7 +196,7 @@ def rules_path(run_dir: Path, segment: str) -> Path:
 def build_commands(plan: Mapping[str, Any], run_dir: Path, *, existing_segments: set[str],
                    feature_present: bool) -> list[dict[str, Any]]:
     """Ordered ``[{"args": [...], "creates": {...}|None}]``. ``creates`` records what rollback undoes."""
-    from segvet.compile import cli_rules_file
+    from condition.compile import cli_rules_file
 
     feature = plan["feature"]
     cmds: list[dict[str, Any]] = []
@@ -205,7 +205,7 @@ def build_commands(plan: Mapping[str, Any], run_dir: Path, *, existing_segments:
         if not cf:
             raise ApplyError(f"feature {feature!r} does not exist and the plan does not create it")
         cmds.append({"args": ["feature", "create", feature, "--value", str(cf["value"]), "--enabled",
-                              "--description", cf.get("description", "segvet policy"), "--json"],
+                              "--description", cf.get("description", "condition policy"), "--json"],
                      "creates": {"feature": feature}})
     elif plan.get("set_default"):  # baseline policy on an existing feature: change the environment default
         sd = plan["set_default"]
@@ -216,7 +216,7 @@ def build_commands(plan: Mapping[str, Any], run_dir: Path, *, existing_segments:
         path = rules_path(run_dir, seg)
         verb = "update" if seg in existing_segments else "create"
         cmds.append({"args": ["segment", verb, seg, "--rules", f"@{path}", "--description",
-                              f"segvet plan {plan.get('plan_hash', '')[:12]}", "--json"],
+                              f"condition plan {plan.get('plan_hash', '')[:12]}", "--json"],
                      "creates": {"segment": seg} if verb == "create" else None, "rules_file": str(path),
                      "rules": cli_rules_file(spec)})
         cmds.append({"args": ["flag", "update", feature, "--segment", seg, "--value", str(ov["value"]),
@@ -227,9 +227,9 @@ def build_commands(plan: Mapping[str, Any], run_dir: Path, *, existing_segments:
 
 
 def load_approved(run_dir: Path) -> dict[str, Any]:
-    plan = read_json(run_dir / APPROVED_NAME, "approved plan (run `segvet approve` first)")
+    plan = read_json(run_dir / APPROVED_NAME, "approved plan (run `condition approve` first)")
     if not isinstance(plan, dict) or "plan_hash" not in plan or "approval" not in plan:
-        raise ApplyError(f"{run_dir / APPROVED_NAME} is not an approved plan; run `segvet approve`")
+        raise ApplyError(f"{run_dir / APPROVED_NAME} is not an approved plan; run `condition approve`")
     if plan_hash(plan) != plan["plan_hash"]:
         raise ApplyError(f"{run_dir / APPROVED_NAME} was modified after approval (hash mismatch); re-approve")
     return plan
@@ -255,7 +255,7 @@ def apply(run_dir: str | Path = RUN_DIR, *, plan_hash_prefix: str | None = None,
         prev = read_json(run_dir / APPLIED_NAME, "applied record")
         if not prev.get("rolled_back_at") and not prev.get("dry_run"):
             raise ApplyError(f"plan {prev.get('plan_hash', '?')[:12]} is applied and not rolled back "
-                             f"({run_dir / APPLIED_NAME}); `segvet rollback` first")
+                             f"({run_dir / APPLIED_NAME}); `condition rollback` first")
     created: list[dict[str, Any]] = []
     record = {"plan_hash": h, "feature": feature, "started_at": now_iso(), "created": created, "dry_run": dry_run}
     try:

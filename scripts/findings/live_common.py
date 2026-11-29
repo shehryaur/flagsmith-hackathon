@@ -11,7 +11,7 @@ import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
-from segvet.flagsmith_api import config
+from condition.flagsmith_api import config
 
 _CFG = config()
 CLI_ENV = {**os.environ, **_CFG}

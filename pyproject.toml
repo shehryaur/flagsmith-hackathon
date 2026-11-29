@@ -1,7 +1,7 @@
 [project]
-name = "segvet"
+name = "condition"
 version = "0.1.0"
-description = "Segment Vet: engineer Flagsmith segments from real experiment data, refuse the ones that do not hold up, block unsafe deploys."
+description = "Condition: engineer Flagsmith segments from real experiment data, refuse the ones that do not hold up, block unsafe deploys."
 readme = "README.md"
 authors = [
     { name = "Shehryar Hassan" }
@@ -17,7 +17,7 @@ dependencies = [
 ]
 
 [project.scripts]
-segvet = "segvet.cli:main"
+condition = "condition.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.13.7,<0.14.0"]

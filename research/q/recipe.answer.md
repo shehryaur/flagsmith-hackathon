@@ -1,4 +1,4 @@
-# Segment Vet runbook: bootstrapping a local Flagsmith without a browser
+# Condition runbook: bootstrapping a local Flagsmith without a browser
 
 Stack assumed: the repo's `docker-compose.yml` (`flagsmith` image `docker.flagsmith.com/flagsmith/flagsmith:latest`, Postgres 15.5-alpine, `flagsmith-task-processor`, `EXPERIMENTATION_ENABLED: 'true'` via the `x-flagsmith-env` anchor). `API=http://localhost:8000`.
 
@@ -19,17 +19,17 @@ Alternatives (CERTAIN): `docker compose exec flagsmith flagsmith createsuperuser
 
 Tokens:
 - Session token: `POST $API/api/v1/auth/login/` `{"email","password"}` → `{"key": "..."}` (CERTAIN: `api/custom_auth/views.py::CustomAuthTokenLoginOrRequestMFACode`, `api/custom_auth/serializers.py::CustomTokenSerializer`). If `COOKIE_AUTH_ENABLED` is set you get `204` + a JWT cookie instead (not set in this compose file).
-- Organisation Master API key (what the CLI wants): `POST $API/api/v1/organisations/<org_id>/master-api-keys/` `ADMIN`, body `{"name": "segvet", "is_admin": true}` → response contains `key` once (`api/api_keys/views.py`, `api/api_keys/serializers.py`).
+- Organisation Master API key (what the CLI wants): `POST $API/api/v1/organisations/<org_id>/master-api-keys/` `ADMIN`, body `{"name": "condition", "is_admin": true}` → response contains `key` once (`api/api_keys/views.py`, `api/api_keys/serializers.py`).
 - For the CLI, export `FLAGSMITH_API_URL=http://localhost:8000` and `FLAGSMITH_API_KEY_localhost_8000=<key>`: the unscoped `FLAGSMITH_API_KEY` is only trusted for the default host (`flagsmith-cli/internal/cmd/envcred.go`).
 
 ## 2. Organisation, project, environment and keys
 
 ```bash
 ADMIN="Authorization: Token <t>"
-curl -s -X POST $API/api/v1/organisations/ -H "$ADMIN" -H 'Content-Type: application/json' -d '{"name":"Segment Vet"}'
+curl -s -X POST $API/api/v1/organisations/ -H "$ADMIN" -H 'Content-Type: application/json' -d '{"name":"Condition"}'
 curl -s -X POST $API/api/v1/projects/      -H "$ADMIN" -H 'Content-Type: application/json' -d '{"name":"hillstrom","organisation":1}'
 curl -s -X POST $API/api/v1/environments/  -H "$ADMIN" -H 'Content-Type: application/json' -d '{"name":"Development","project":1}'
-curl -s -X POST $API/api/v1/environments/<CLIENT_KEY>/api-keys/ -H "$ADMIN" -H 'Content-Type: application/json' -d '{"name":"segvet-server"}'
+curl -s -X POST $API/api/v1/environments/<CLIENT_KEY>/api-keys/ -H "$ADMIN" -H 'Content-Type: application/json' -d '{"name":"condition-server"}'
 ```
 
 CERTAIN: the creator is made organisation ADMIN (`api/organisations/views.py::create` → `add_organisation`), routes in `api/organisations/urls.py` / `api/environments/urls.py`. The environment response's `api_key` is the client-side key; a server-side key is minted by `EnvironmentAPIKeyViewSet` and starts with `ser.` (`api/environments/views.py`, `api/environments/api_keys.py`).
@@ -115,7 +115,7 @@ curl -s $API/api/v1/environments/<CLIENT_KEY>/experiments/<EID>/results/ -H "$AD
 
 CERTAIN: `api/experimentation/views.py` (`refresh_exposures`, `refresh_results`, `exposures`, `results`); refresh returns `202`, refuses before start (`400`) and after completion (`is_final`, `400`), and re-requests within **5 minutes** raise `Throttled` (429). Reads return `{"results": {"as_of","last_error_at","refresh_requested_at","payload","is_final"}}`; `payload` is `ResultsSummary` (`api/experimentation/dataclasses.py`): `srm_p_value`, `exposures_timeseries`, and per metric `{metric_id, variants: {key: {n, sum, sum_squares}}, inference: {variant: {lift, ci_low, ci_high, chance_to_win}}, conversions_timeseries}`. Excluded/quarantined identities appear in the exposures payload as `excluded_identities` (`ExposuresSummary`).
 
-## 9. Postgres layout for `segvet ingest`
+## 9. Postgres layout for `condition ingest`
 
 Postgres is **not published** in `docker-compose.yml` (I read the file: only `flagsmith` 8000 and the task processor 8001 have `ports:`), so `postgresql://postgres:password@localhost:5432/flagsmith` only works from inside the network. Add `ports: ["5432:5432"]` to the `postgres` service, or run ingest via `docker compose exec -T postgres psql`.
 

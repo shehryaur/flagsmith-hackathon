@@ -10,8 +10,8 @@
 - Evidence: evals_snapshot summary `"harmful": 10, "caught": 10, "blocked": 8`; F6 and F2 are `"blocked": false, "severity": "warn"`. NOTES: F8–F10 are code-verified only.
 - Replacement: `Gate B catches them before writing (eval: 10/10 caught, 8 blocked, 2 warned).`
 
-**3. SHOULD-FIX** - dashboard.html, "Flagsmith alone vs. with Segment Vet" (wrong flag served)
-- Claim: rendered `0` in the + Segment Vet column, sub-label `8 blocked, 2 warned before save`
+**3. SHOULD-FIX** - dashboard.html, "Flagsmith alone vs. with Condition" (wrong flag served)
+- Claim: rendered `0` in the + Condition column, sub-label `8 blocked, 2 warned before save`
 - Evidence: evals_snapshot F6 `"blocked": false` (13,401 users affected), F2 `"blocked": false` (1,308); `users_protected` (248,168) counts warned cases as protected.
 - Replacement: show `0 blocked; 14,709 users only warned (F6 13,401 + F2 1,308)`.
 
@@ -31,9 +31,9 @@
 - Replacement: `SubQ read the Flagsmith source, critiqued the plan, and drafted the modules; each agent documented what SubQ got wrong (NOTES.md).`
 
 **7. NIT** - README §6
-- Claim: `uv run segvet replay --refresh --wait`
+- Claim: `uv run condition replay --refresh --wait`
 - Evidence: NOTES Replay documents `--persist-identities`, `--limit`, `--purge`, `--prefix`, `--span-minutes`, `--dry-run`, `--verify-only`; refresh is `experiment.py --refresh` or `--verify-only`.
-- Replacement: `uv run segvet replay && uv run python scripts/infra/experiment.py --refresh` (or document the flags). Unsure whether the CLI wrapper added them.
+- Replacement: `uv run condition replay && uv run python scripts/infra/experiment.py --refresh` (or document the flags). Unsure whether the CLI wrapper added them.
 
 **8. NIT** - README §3, F2 row
 - Claim: `known issue flagsmith-engine#207`

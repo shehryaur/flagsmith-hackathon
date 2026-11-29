@@ -1,9 +1,9 @@
 """The experiment as Units (docs/INTERFACES.md), from either source.
 
-* ``csv``: ``data/hillstrom.csv`` read through ``segvet.replay.load_rows`` so identifiers
+* ``csv``: ``data/hillstrom.csv`` read through ``condition.replay.load_rows`` so identifiers
   (``h00001`` ...), arm keys (``mens`` / ``womens`` / ``control``) and trait types are exactly
   the ones replay sent to Flagsmith. Propensity = 1/3 (Hillstrom randomised a third per arm).
-* ``flagsmith``: ``segvet.ingest.load_units_from_flagsmith()``: the same units read back from
+* ``flagsmith``: ``condition.ingest.load_units_from_flagsmith()``: the same units read back from
   Flagsmith's own Postgres events table, with propensities from the experiment's rollout config
   (mens 0.3333 / womens 0.3333 / control 0.3334).
 
@@ -16,7 +16,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from segvet.types import Unit
+from condition.types import Unit
 
 ARMS: tuple[str, ...] = ("mens", "womens", "control")
 CONTROL = "control"
@@ -25,7 +25,7 @@ SOURCES = ("csv", "flagsmith")
 
 
 def load_csv(path: Path | str | None = None, limit: int | None = None) -> list[Unit]:
-    from segvet.replay import CSV_PATH, identifier, load_rows
+    from condition.replay import CSV_PATH, identifier, load_rows
 
     rows = load_rows(Path(path) if path else CSV_PATH, limit=limit)
     return [
@@ -37,7 +37,7 @@ def load_csv(path: Path | str | None = None, limit: int | None = None) -> list[U
 
 
 def load_flagsmith(**kwargs: Any) -> tuple[list[Unit], dict[str, Any]]:
-    from segvet.ingest import load_units_from_flagsmith
+    from condition.ingest import load_units_from_flagsmith
 
     units, stats = load_units_from_flagsmith(**kwargs)
     bad = [u["identifier"] for u in units if u["propensity"] is None][:5]

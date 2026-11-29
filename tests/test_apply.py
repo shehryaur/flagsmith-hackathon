@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from segvet import apply as ap
-from segvet import approve as av
-from segvet.compile import to_environment_document
+from condition import apply as ap
+from condition import approve as av
+from condition.compile import to_environment_document
 
 POLICY = {"name": "womens -> womens", "source": "human", "default": "control",
           "rules": [{"name": "w", "any_of": [[{"property": "womens", "operator": "EQUAL", "value": "true"}]],
@@ -88,7 +88,7 @@ def test_apply_refuses_plan_hash_prefix_mismatch(tmp_path, cli):
 
 
 def test_approve_refuses_blocking_gate_b(tmp_path, cli, monkeypatch):
-    monkeypatch.setattr("segvet.gate_b.check_change", lambda *a, **k: {
+    monkeypatch.setattr("condition.gate_b.check_change", lambda *a, **k: {
         "blocking": True, "flips": 7, "findings": [{"code": "F1", "severity": "block", "message": "re-bucket",
                                                     "count": 7, "examples": []}], "per_feature": {}})
     _plan(tmp_path, approve=False)
@@ -166,7 +166,7 @@ def test_failed_write_is_recorded_for_rollback(tmp_path, monkeypatch):
         ap.apply(tmp_path)
     rec = json.loads((tmp_path / "applied.json").read_text())
     assert rec["created"] == [{"feature": "email_campaign_policy"},
-                              {"segment": "segvet-womens-womens-0"}]
+                              {"segment": "condition-womens-womens-0"}]
 
 
 def test_dry_run_writes_nothing(tmp_path, cli):

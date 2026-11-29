@@ -1,10 +1,10 @@
-"""Bootstrap the local self-hosted Flagsmith for Segment Vet (idempotent).
+"""Bootstrap the local self-hosted Flagsmith for Condition (idempotent).
 
     uv run python scripts/infra/bootstrap.py [-v]
 
 Creates (or finds) and records in .env:
   admin user (superuser, via `manage.py shell` in the API container) + its API token
-  organisation "segvet" + an Organisation (master) API key for the flagsmith CLI
+  organisation "condition" + an Organisation (master) API key for the flagsmith CLI
   project "hillstrom-replay", environment "Production" (client key + a server-side key)
   multivariate feature `email_campaign`: control value "none", variants with keys
       mens / womens (string values "mens" / "womens"), env-default weights 33.33/33.33
@@ -25,15 +25,15 @@ import requests
 
 from _fs import DEFAULT_API_URL, APIError, Client, read_env, redact, write_env
 
-ORG_NAME = "segvet"
+ORG_NAME = "condition"
 PROJECT_NAME = "hillstrom-replay"
 ENV_NAME = "Production"
 FEATURE = "email_campaign"
 CONTROL_VALUE = "none"
 VARIANTS = [("mens", "mens"), ("womens", "womens")]  # (key, string value)
 DEFAULT_WEIGHT = 33.33  # env-default allocation per variant; control = remainder
-ADMIN_EMAIL = "admin@segvet.local"
-API_CONTAINER = "segvet-flagsmith-1"
+ADMIN_EMAIL = "admin@condition.local"
+API_CONTAINER = "condition-flagsmith-1"
 PG_DSN = "postgresql://postgres:password@localhost:5432/flagsmith"
 
 
@@ -61,7 +61,7 @@ u = FFAdminUser.objects.filter(email__iexact={email!r}).first()
 created = u is None
 if created:
     u = FFAdminUser.objects.create_superuser(email={email!r}, password={password!r},
-        first_name="Segment", last_name="Vet", sign_up_type="NO_INVITE")
+        first_name="Condition", last_name="Admin", sign_up_type="NO_INVITE")
 else:
     u.set_password({password!r}); u.is_active = True; u.save()
 print("ADMIN_USER", "created" if created else "exists", u.id)
@@ -130,7 +130,7 @@ def main() -> None:
     else:
         org_key = None
     if org_key is None:
-        k = c.post(f"/api/v1/organisations/{org_id}/master-api-keys/", {"name": f"segvet-cli-{int(time.time())}", "is_admin": True})
+        k = c.post(f"/api/v1/organisations/{org_id}/master-api-keys/", {"name": f"condition-cli-{int(time.time())}", "is_admin": True})
         org_key = k["key"]
         log(f"organisation API key created ({k['prefix']}…) -> {host_var}")
     else:
@@ -160,9 +160,9 @@ def main() -> None:
 
     # 6. server-side key ---------------------------------------------------------
     ser_keys = c.get(f"/api/v1/environments/{env_key}/api-keys/")
-    ser = find(ser_keys, name="segvet-server", active=True)
+    ser = find(ser_keys, name="condition-server", active=True)
     if ser is None:
-        ser = c.post(f"/api/v1/environments/{env_key}/api-keys/", {"name": "segvet-server"})
+        ser = c.post(f"/api/v1/environments/{env_key}/api-keys/", {"name": "condition-server"})
         log(f"server-side key created ({redact(ser['key'], 6)})")
     else:
         log(f"server-side key exists ({redact(ser['key'], 6)})")
@@ -232,8 +232,8 @@ def main() -> None:
         "FLAGSMITH_FEATURE_ID": str(fid),
         "FLAGSMITH_VARIANT_OPTION_IDS": ",".join(f"{o['key']}:{o['id']}" for o in opts),
         "FLAGSMITH_WAREHOUSE_CONNECTION_ID": str(conn["id"]),
-        "SEGVET_PG_DSN": PG_DSN,
-        "SEGVET_EVENTS_TABLE": "experimentation_sdkexperimentationevent",
+        "CONDITION_PG_DSN": PG_DSN,
+        "CONDITION_EVENTS_TABLE": "experimentation_sdkexperimentationevent",
     }
     write_env(updates)
     log(f"wrote {len(updates)} keys to .env (mode 600)")

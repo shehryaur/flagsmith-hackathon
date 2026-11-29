@@ -53,4 +53,4 @@ done
 # 4. status
 "${DC[@]}" ps --format 'table {{.Service}}\t{{.Status}}\t{{.Ports}}'
 echo "==> API version: $(curl -fsS "$API_URL/version/" 2>/dev/null || echo '?')"
-echo "==> Postgres: postgresql://postgres:password@localhost:${SEGVET_PG_PORT:-5432}/flagsmith"
+echo "==> Postgres: postgresql://postgres:password@localhost:${CONDITION_PG_PORT:-5432}/flagsmith"

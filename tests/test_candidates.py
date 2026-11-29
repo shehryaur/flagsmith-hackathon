@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from segvet import candidates as cand
-from segvet.data import load_csv
-from segvet.prereg import CONTEXTS
+from condition import candidates as cand
+from condition.data import load_csv
+from condition.prereg import CONTEXTS
 
 
 @pytest.fixture(scope="module")
