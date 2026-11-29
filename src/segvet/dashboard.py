@@ -25,7 +25,8 @@ from segvet import activity
 
 ROOT = Path(__file__).resolve().parents[2]
 RUN = ROOT / "run"
-PAGE = Path(__file__).with_name("dashboard.html")
+PAGE = Path(__file__).with_name("dashboard.html")            # simple story for everyone
+DETAILS = Path(__file__).with_name("dashboard_details.html")  # full numbers for technical readers
 MAIN_CONTEXTS = ("global", "womens_campaign")
 
 
@@ -225,6 +226,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, json.dumps(state(), default=str).encode(), "application/json")
         elif self.path in ("/", "/index.html"):
             self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
+        elif self.path.rstrip("/") == "/details":
+            self._send(200, DETAILS.read_bytes(), "text/html; charset=utf-8")
         else:
             self._send(404, b"not found", "text/plain")
 
