@@ -57,6 +57,9 @@ class Run:
     def __exit__(self, exc_type, exc, tb) -> None:
         rc = self.rc if exc_type is None else (130 if exc_type is KeyboardInterrupt else
                                                (exc.code if exc_type is SystemExit and isinstance(exc.code, int) else 1))
-        record("end", id=self.id, command=self.argv[0] if self.argv else "", argv=self.argv,
-               rc=rc, seconds=round(time.time() - self.t0, 2),
+        from condition.narrate import narrate
+
+        cmd = self.argv[0] if self.argv else ""
+        record("end", id=self.id, command=cmd, argv=self.argv,
+               rc=rc, seconds=round(time.time() - self.t0, 2), summary=narrate(cmd, self.argv[1:], rc),
                error=None if exc_type in (None, SystemExit) else f"{exc_type.__name__}: {exc}")

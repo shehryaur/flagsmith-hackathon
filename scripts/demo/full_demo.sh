@@ -20,7 +20,7 @@ expect_rc() {  # expect_rc <rc> <cmd...>: run, assert the exit code
 }
 
 h "0. Preflight: the live instance"
-uv run condition rollback >/dev/null 2>&1 || true   # leftovers from an interrupted run
+[[ -n "${DEMO_SHORT:-}" ]] || uv run condition rollback >/dev/null 2>&1 || true   # leftovers (record.sh already cleaned)
 run flagsmith feature list
 say "experiment 1 on email_campaign (64,000 replayed customers):"
 curl -s -H "Authorization: Token $FLAGSMITH_ADMIN_TOKEN" \
@@ -54,6 +54,7 @@ say "approve refuses a blocking plan, even with --yes; apply refuses without app
 expect_rc 1 uv run condition approve --run-dir run/demo-unsafe --yes --json
 expect_rc 1 uv run condition apply --run-dir run/demo-unsafe --json
 
+if [[ -z "${DEMO_SHORT:-}" ]]; then
 h "4. The segment path, honestly: overridden verdict, shown in red, dry run only"
 expect_rc 0 uv run condition gate-b --report run/$CTX_W --candidate "$CAND_W" \
   --override-verdict NOT_ENOUGH_DATA --reason "pipeline demo; Gate A says it needs ~3.3x the data" \
@@ -61,6 +62,8 @@ expect_rc 0 uv run condition gate-b --report run/$CTX_W --candidate "$CAND_W" \
 say "the script stands in for the human here, for a dry run only:"
 run uv run condition approve --run-dir run/demo-segment --yes
 run uv run condition apply --run-dir run/demo-segment --dry-run
+
+fi
 
 h "5. The safe deploy: the global recommendation, onto a NEW feature (Gate B)"
 expect_rc 0 uv run condition gate-b --report run/global --json
@@ -80,8 +83,10 @@ run flagsmith evaluate email_campaign_policy --identity h00042 --trait womens=tr
 say "the experiment's own feature is untouched:"
 run flagsmith evaluate email_campaign --identity h00042 --jq .variant
 
-h "9. Bonus findings from the same engine"
-run uv run condition findings
+if [[ -z "${DEMO_SHORT:-}" ]]; then
+  h "9. Bonus findings from the same engine"
+  run uv run condition findings
+fi
 
 h "10. Rollback: remove exactly what the plan created"
 run uv run condition rollback

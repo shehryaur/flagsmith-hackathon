@@ -215,11 +215,11 @@ def state() -> dict[str, Any]:
         "gate_a": _gate_a(),
         "deploy": _deploy(),
         "f1_live": _f1_history(),
-        "evals": {"gate_a": _load(RUN / "evals" / "eval_gate_a.json"),
-                  "gate_b": _load(RUN / "evals" / "eval_gate_b.json")},
+        "evals": {"gate_a": _load(RUN / "evals" / "eval_gate_a.json") or _load(ROOT / "docs" / "evals" / "eval_gate_a.json"),
+                  "gate_b": _load(RUN / "evals" / "eval_gate_b.json") or _load(ROOT / "docs" / "evals" / "eval_gate_b.json")},
         "tests": _load(RUN / "tests.json"),
         "demo_started": (_load(RUN / "demo_started.json") or {}).get("at"),
-        "activity": [a for a in acts if a.get("event") == "end"][-25:],
+        "activity": [a for a in acts if a.get("event") == "end"][-40:],
         "running": list(open_runs.values()),
     }
 

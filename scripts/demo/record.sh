@@ -6,6 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 export DEMO_PAUSE="${DEMO_PAUSE:-4}"
+export DEMO_SHORT=1   # skip the dry-run and known-issues sections: keeps the log short
 
 # 1. Clear this run's results (archived, not deleted) so the dashboard starts empty.
 uv run condition dashboard --reset >/dev/null
@@ -22,6 +23,6 @@ sleep "$DEMO_PAUSE"
 PID="proof-$$"
 uv run python -c "from condition.activity import record; record('start', id='$PID', command='proof', argv=['proof'])"
 rc=130
-trap 'uv run python -c "from condition.activity import record; record(\"end\", id=\"$PID\", command=\"proof\", argv=[\"proof\"], rc=$rc, seconds=0)"' EXIT
+trap 'uv run python -c "from condition.activity import record; from condition.narrate import narrate; record(\"end\", id=\"$PID\", command=\"proof\", argv=[\"proof\"], rc=$rc, seconds=0, summary=narrate(\"proof\", [], $rc))"' EXIT
 set +e; uv run python scripts/findings/live_f1_excluded.py; rc=$?; set -e
 printf '\n\033[1;36m══════ finished ══════\033[0m\n' >&2
