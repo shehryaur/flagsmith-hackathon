@@ -1,79 +1,63 @@
 # Demo video script (about 2 minutes)
 
-## Before you record (not on camera)
+## Before recording (not on camera)
 
-```bash
-cd ~/Desktop/flagsmith-hackathon
-curl -s localhost:8000/health/          # Flagsmith running? If not: scripts/infra/up.sh
-uv run condition dashboard --open       # opens http://127.0.0.1:8765
-```
+1. Dashboard open and full screen: http://127.0.0.1:8765. If it is not running: `uv run condition dashboard --open`.
+2. Click the round arrow (top right) so the log is empty.
+3. A terminal ready in the project folder (`cd ~/Desktop/flagsmith-hackathon`).
+4. Do one practice run, then click the round arrow again.
 
-Dashboard big on screen; a small terminal in a corner, in the project folder. Do one practice run first.
-
-The dashboard runs a little ahead of your voice. That's fine: each box stays filled, so point at it as you talk about it.
+The numbers below are what the run prints on this data. The live-check number changes every run: read it from the screen.
 
 ## Recording
 
-**0:00, dashboard on screen, nothing typed yet**
+### 0:00 Intro (dashboard on screen, log empty)
 
-> "Flagsmith runs A/B experiments and lets you target customer segments. After an experiment, teams usually ask: should different segments get different versions? Two things can go wrong. First, a segment that looks better in the data you analysed can be worse on new users. Second, adding a segment rule to a feature whose experiment is still running moves some users to a different version, and Flagsmith drops them from the results. Flagsmith shows that number afterwards. Condition is a command-line tool that checks both before anything is saved."
+> "Flagsmith runs A/B experiments and lets teams target customer segments. Condition is a command-line tool on top of Flagsmith that checks a targeting change before it goes live: does the rule really do better on new customers, and does the change disturb an experiment that is still running."
 
-**0:25, paste and press Enter**
+> "The data is a public experiment from 2008: an online retailer randomly sent 64,000 real customers a men's email, a women's email, or no email, and recorded who visited the website within two weeks. It's loaded into my own self-hosted Flagsmith."
+
+### 0:25 Start it (paste in the terminal, press Enter)
 
 ```bash
 DEMO_PAUSE=1 scripts/demo/record.sh
 ```
 
-> "One command runs every step; the dashboard shows the results as they come in."
+> "One command runs the whole process. Each step writes one line to this log."
 
-**0:30, "Data: 64,000 users"**
+### 0:30 First log line: Rule test
 
-> "The data is a public experiment from 2008: an online retailer randomly sent 64,000 real customers a men's email, a women's email, or no email, and recorded who visited the website within two weeks. I loaded it into a self-hosted Flagsmith as experiment data."
+> "It built six rules on 32,000 customers and scored them on the other 32,000. None passed: the best-looking one was 1.5 points better on the customers it was built from and 0.8 points worse on the others. So it recommends the men's email to everyone."
 
-**0:45, "Rules tested: 6 tested, 0 passed" and "+1.5 → −0.8 pts"**
+### 0:50 Red lines: Safety check blocked, approval refused
 
-> "Condition splits the customers into two halves of 32,000, fixed before it looks at any results. On the first half it builds six candidate rules: two simple ones, like 'women's buyers get the women's email', three from an automatic search, and one very detailed rule with 68 customer groups. Then it scores each one on the second half against the best single option, the men's email for everyone. The detailed rule was 1.5 points better on the first half, and 0.8 points worse on the second. No rule was reliably better, so it recommends: no segments, men's email for everyone."
+> "Next, someone tries a rule inside the running experiment. Before saving anything, Condition runs Flagsmith's own engine on all 64,000 users: 23,321 would switch to a different email in the middle of the experiment. Blocked, and approval and writing are both refused."
 
-**1:15, "Unsafe change blocked: 23,321 people protected"**
+### 1:05 Green lines: Passed, approved, written, checked, undone
 
-> "Next, a plan to give women's buyers the women's email inside the running experiment. Before saving, Condition evaluates the change for all 64,000 users with Flagsmith's own evaluation engine: 23,321 of them would switch to a different version from the one they already saw, and Flagsmith would drop them from the experiment. The plan is blocked, and approval refuses it."
+> "The safe plan goes on a new flag. It's approved, written through Flagsmith's command-line tool, checked for every user against the live server, and undone."
 
-**1:35, "Approved", "64,000 / 64,000 correct", "Undone cleanly"**
+### 1:15 Waiting for the last line: talk about the fact sheet on the right
 
-> "The safe plan, men's email for everyone on a new flag, is approved by a person, written through Flagsmith's command-line tool, checked for all 64,000 users plus 50 live API calls, and then undone."
+> "On the right is what changes with Condition. We tested it 100 times on data where no rule can really help: picking the best-looking rule goes live every time, and a holdout with one significance test 6 times. Condition: zero. With a real 2-point improvement hidden in the data, it finds it 79 times, against 72. It's weaker on very small effects: 19 against 41. And for ten known rule mistakes that Flagsmith accepts without a warning, it catches all ten before saving."
 
-**1:50, terminal shows "11. Live proof"; wait for the box**
+### 1:50 Last log line appears: Live check
 
-> "Now a live check on a separate 2,000-user test experiment. Condition predicts how many users a change will drop from the experiment, then Flagsmith calculates its own count."
+> "And the live check: before the change was saved, Condition predicted how many users Flagsmith would drop from the experiment. Flagsmith counted [read the number]. Exact match."
 
-**2:05, "Prediction vs Flagsmith: N = N"**
-
-> "They match exactly."
-
-**2:10, scroll down to the dots**
-
-> "To test whether it can be trusted, we ran it 100 times on data where we shuffled who got which email, so no rule can really help. Picking the best-looking rule went live every time. Holding back half the data with one significance test went live 6 times. Condition: zero. With a real 2-point improvement hidden in the data, Condition found it 79 times out of 100. The cost: it misses more very small effects."
-
-**2:35, back to the top**
+### 2:00 Close
 
 > "No AI makes these decisions: it's Flagsmith's own engine and standard statistics, and a person approves every change."
 
-## Claims and where they come from
+## If something goes wrong
 
-| Claim | Source |
-|---|---|
-| 64,000 customers, 3 random groups, visit within 2 weeks | Hillstrom MineThatData dataset (`data/hillstrom.csv`) |
-| 32,000 / 32,000 split fixed before looking | `run/global/prereg.json` (written before candidates are scored) |
-| 6 rules: 2 simple, 3 search, 1 with 68 groups | `run/global/report.json` rows |
-| +1.5 → −0.8 points vs men's email for everyone | same file, "fine-cell tree" row |
-| 23,321 users would switch version | `run/demo-unsafe/plan.json`, Gate B F1 finding |
-| 64,000/64,000 + 50 live calls | `run/verify.json` |
-| Prediction = Flagsmith's excluded count | `scripts/findings/live_f1_excluded.py`, `run/live_f1_history.jsonl` |
-| 100 / 6 / 0 fake; 79/100 found at +2 points | `docs/evals/eval_gate_a.json` |
+- Round arrow does nothing: a step is still running; wait for it, or wait 5 minutes after an interrupted run.
+- "Flagsmith off" at the top: run `scripts/infra/up.sh`, then click the round arrow.
+- Talking slower than the log: use `DEMO_PAUSE=3` instead of `DEMO_PAUSE=1`.
 
 ## Don't say
 
-- "Nobody checks this", or "teams guess". Serious teams do analyse; say exactly what Condition adds.
-- That it works for every product (it was tested on one dataset).
+- "Nobody checks this" or "teams guess". Say exactly what Condition adds.
+- That it works for every product (tested on one dataset).
 - That the AI skill was tested end to end (it wasn't).
-- That it catches unknown problems (the breaking changes it checks are known ones).
+- That it catches unknown problems (the ten rule mistakes are known ones).
