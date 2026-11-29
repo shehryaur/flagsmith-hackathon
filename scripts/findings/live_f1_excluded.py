@@ -25,6 +25,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import psycopg
+import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from live_common import CLI_ENV, cli, cli_ok, live_evaluate_many, pull_document
@@ -147,7 +148,11 @@ def main(argv: list[str] | None = None) -> int:
         out["refresh_status"] = fs.refresh("exposures", exp_id)
         payload = None
         for _ in range(60):
-            st = fs.stored("exposures", exp_id).get("exposures") or {}
+            try:  # the server sometimes drops a poll while the task processor recomputes; just poll again
+                st = fs.stored("exposures", exp_id).get("exposures") or {}
+            except requests.exceptions.ConnectionError:
+                time.sleep(2)
+                continue
             if st.get("as_of") and st.get("as_of") != before:
                 payload = st["payload"]
                 break

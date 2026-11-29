@@ -95,6 +95,13 @@ section{margin-top:16px}
 .ok-i{color:var(--good)} .no-i{color:var(--warn)}
 a{color:var(--blue)}
 .foot{margin-top:18px;font-size:13px;color:var(--ink3);text-align:center}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}
+.fact{border:1px solid var(--line);border-radius:12px;padding:12px;transition:all .4s}
+.fact .k{font-size:13px;color:var(--ink2)} .fact .v{font-size:17px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+.fact.wait .v{color:var(--ink3);font-weight:500;font-size:16px}
+.fact.good{border-color:var(--good);background:var(--good-bg)} .fact.good .v{color:var(--good)}
+.fact.bad{border-color:var(--bad);background:var(--bad-bg)} .fact.bad .v{color:var(--bad)}
+.fact.neutral{border-color:var(--ink3)}
 </style>
 </head>
 <body>
@@ -110,6 +117,12 @@ a{color:var(--blue)}
 
   <section class="card">
     <div class="steps" id="steps"></div>
+  </section>
+
+  <section class="card">
+    <h2>This run</h2>
+    <p class="sub" id="runsub">Fills in as each step finishes.</p>
+    <div class="facts" id="facts"></div>
   </section>
 
   <section class="card">
@@ -158,7 +171,7 @@ const pts = x => (x>=0?"+":"−") + Math.abs(100*x).toFixed(1) + " pts";
 const ago = iso => { const t=(Date.now()-new Date(iso).getTime())/1000; if(!iso||isNaN(t)) return "";
   return t<60?"now":t<3600?Math.round(t/60)+" min ago":t<86400?Math.round(t/3600)+" h ago":Math.round(t/86400)+" d ago"; };
 const NAME = {replay:"Load data", ingest:"Read data", run:"Test segments", "gate-b":"Safety check", lint:"Lint rules",
-  approve:"Approve", apply:"Apply to Flagsmith", verify:"Verify live", rollback:"Rollback", findings:"Check known issues", eval:"Run evals"};
+  approve:"Approve", apply:"Apply to Flagsmith", verify:"Verify live", rollback:"Rollback", findings:"Check known issues", eval:"Run evals", proof:"Live proof vs Flagsmith"};
 const STEP = {replay:"data", ingest:"data", run:"test", "gate-b":"safe", lint:"safe", findings:"safe", approve:"approve", apply:"live", verify:"live", rollback:"live"};
 let S;
 
@@ -237,9 +250,29 @@ function feed(){
   const f=$("#fs"); f.firstChild.className="dot "+(S.flagsmith.up?"on":"off"); f.lastChild.textContent=S.flagsmith.up?"Flagsmith live":"Flagsmith off";
 }
 
+
+function facts(){
+  const d=S.deploy, ga=S.gate_a.global, t0=S.demo_started?new Date(S.demo_started).getTime():0;
+  const rows=ga?ga.rows.filter(r=>r.verdict!=="BASELINE"):[];
+  const best=rows.slice().sort((a,b)=>(b.train_gain??-9)-(a.train_gain??-9))[0];
+  const f1=S.f1_live.filter(x=>new Date(x.at).getTime()>=t0).at(-1);
+  const ap=d.applied;
+  const F=[
+    ["Rules tested", ga?`${rows.length} tested, ${rows.filter(r=>r.verdict==="PASS").length} passed`:null, "neutral"],
+    ["Best rule: past data → new customers", best?`${pts(best.train_gain)} → ${pts(best.gain)}`:null, "bad"],
+    ["Unsafe change blocked", d.unsafe&&d.unsafe.blocking?`${fmt(d.unsafe.flips)} people protected`:null, "good"],
+    ["Approved by a person", d.approved?"yes":null, "good"],
+    ["Applied and checked", d.verify&&d.verify.ok?`${fmt(d.verify.offline.agree)} / ${fmt(d.verify.offline.units)} correct`:null, "good"],
+    ["Prediction vs Flagsmith", f1?`${fmt(f1.predicted)} = ${fmt(f1.observed)}`:null, f1&&!f1.match?"bad":"good"],
+    ["Undone cleanly", ap&&ap.rolled_back_at?"yes":null, "good"],
+  ];
+  $("#facts").innerHTML=F.map(([k,v,c])=>`<div class="fact ${v?c:"wait"}"><div class="k">${k}</div><div class="v">${v??"waiting…"}</div></div>`).join("");
+  $("#runsub").textContent = S.demo_started ? `Started ${ago(S.demo_started)}. Fills in as each step finishes.` : "Fills in as each step finishes.";
+}
+
 async function tick(){
   try{ S=await (await fetch("/api/state",{cache:"no-store"})).json();
-    [steps,evals,real,traps,pairs,feed].forEach(f=>{try{f()}catch(e){console.error(f.name,e)}});
+    [steps,facts,evals,real,traps,pairs,feed].forEach(f=>{try{f()}catch(e){console.error(f.name,e)}});
   }catch(e){ $("#fs").lastChild.textContent="dashboard server not reachable"; }
 }
 tick(); setInterval(tick,1200);

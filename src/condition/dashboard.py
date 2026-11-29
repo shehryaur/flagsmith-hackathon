@@ -204,6 +204,7 @@ def state() -> dict[str, Any]:
         "evals": {"gate_a": _load(RUN / "evals" / "eval_gate_a.json"),
                   "gate_b": _load(RUN / "evals" / "eval_gate_b.json")},
         "tests": _load(RUN / "tests.json"),
+        "demo_started": (_load(RUN / "demo_started.json") or {}).get("at"),
         "activity": [a for a in acts if a.get("event") == "end"][-25:],
         "running": list(open_runs.values()),
     }
