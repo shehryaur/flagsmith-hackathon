@@ -29,6 +29,7 @@ h1 small{font-size:15px;font-weight:400;color:var(--ink2);margin-left:10px}
 h2{font-size:17px;margin:0 0 12px}
 .log{background:var(--logbg);border:1px solid var(--line);border-radius:10px;padding:6px 12px;height:calc(100vh - 170px);min-height:380px;overflow:auto}
 .ln{display:grid;grid-template-columns:44px 22px 1fr;gap:8px;padding:11px 0;border-top:1px solid var(--line);font-size:17px;align-items:baseline}
+.ln .how{display:block;font-size:13px;color:var(--ink2);margin-top:3px;line-height:1.4}
 .ln .num{font-size:24px;font-weight:750;font-variant-numeric:tabular-nums}
 .ln:first-child{border-top:0}
 .ln .t{color:var(--ink3);font:12px ui-monospace,Menlo,monospace;padding-top:2px}
@@ -94,7 +95,8 @@ function log(){
     const ok=a.rc===0 || /refused|blocked|nothing to undo/i.test(a.summary)&&a.command!=="proof";
     const isNew=!seen.has(a.id+a.at); seen.add(a.id+a.at);
     const icon=a.rc===0?'<span class="i ok">✓</span>':(/blocked|refused/i.test(a.summary)?'<span class="i no">✕</span>':'<span class="i" style="color:var(--ink3)">·</span>');
-    return `<div class="ln ${isNew?"new":""}"><span class="t">${ts(a.at)}</span>${icon}<span>${big(esc(a.summary))}</span></div>`;});
+    const [main,how]=a.summary.split("\n");
+    return `<div class="ln ${isNew?"new":""}"><span class="t">${ts(a.at)}</span>${icon}<span>${big(esc(main))}${how?`<span class="how">${esc(how)}</span>`:""}</span></div>`;});
   const run=S.running.map(r=>`<div class="ln"><span class="t">${ts(r.at)}</span><span class="spinner"></span><span style="color:var(--ink2)">${RUNNING[r.command]||"Working…"}</span></div>`);
   const el=$("#log"), atBottom=el.scrollTop+el.clientHeight>=el.scrollHeight-30;
   el.innerHTML=(rows.length||run.length)?rows.concat(run).join(""):`<div class="empty">Waiting for a run.</div>`;
@@ -106,10 +108,10 @@ function facts(){
   const sc=re=>ea.scenarios.find(s=>re.test(s.name)), nul=ea.scenarios.find(s=>/no real effect/i.test(s.truth));
   const C=x=>x&&(x.condition||x.segvet), p2=sc(/womens buyers.*\+0\.02/), p1=sc(/womens buyers.*\+0\.01/), T=ea.trials;
   const R=[];
-  if(nul) R.push({q:"Rule with no real effect goes live", note:`out of ${T}`, w:[[nul.naive.shipped,"pick best-looking"],[nul.holdout_ttest.shipped,"holdout + 1 test"]], c:C(nul).shipped, good:"low"});
-  if(p2) R.push({q:"Real +2 pt effect found", note:`out of ${T}`, w:[[p2.holdout_ttest.correct,"holdout + 1 test"]], c:C(p2).correct, good:"high"});
-  if(p1) R.push({q:"Tiny +1 pt effect found", note:`out of ${T}`, w:[[p1.simple_holdout.correct,"plain holdout"]], c:C(p1).correct, good:"high"});
-  if(eb){ const s=eb.summary; R.push({q:"Known rule mistakes caught before saving", note:`out of ${s.harmful}`, w:[[0,"Flagsmith alone"]], c:s.caught, good:"high"}); }
+  if(nul) R.push({q:"Rule with no real effect goes live", note:`out of ${T} · data shuffled, so no rule can really help`, w:[[nul.naive.shipped,"pick best-looking"],[nul.holdout_ttest.shipped,"holdout + 1 test"]], c:C(nul).shipped, good:"low"});
+  if(p2) R.push({q:"Real +2 pt effect found", note:`out of ${T} · real lift added for women's buyers`, w:[[p2.holdout_ttest.correct,"holdout + 1 test"]], c:C(p2).correct, good:"high"});
+  if(p1) R.push({q:"Tiny +1 pt effect found", note:`out of ${T} · smaller real lift added`, w:[[p1.simple_holdout.correct,"plain holdout"]], c:C(p1).correct, good:"high"});
+  if(eb){ const s=eb.summary; R.push({q:"Known rule mistakes caught before saving", note:`out of ${s.harmful} · checked with Flagsmith's engine on 64,000 users`, w:[[0,"Flagsmith alone"]], c:s.caught, good:"high"}); }
   const col=(v,ref,good)=>good==="low"?(v<=Math.min(...ref)?"var(--good)":"var(--bad)"):(v>=Math.max(...ref)?"var(--good)":"var(--bad)");
   $("#facts").innerHTML=`<div class="fh"><span></span><span>Without Condition</span><span>With Condition</span></div>`+R.map(r=>{
     const refs=r.w.map(x=>x[0]);
