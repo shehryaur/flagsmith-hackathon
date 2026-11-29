@@ -44,6 +44,7 @@ x-flagsmith-env: &flagsmith-env
 
 volumes:
   pgdata:
+    name: segvet_pgdata  # fixed name: keeps the replayed data across the segvet -> condition rename
 
 services:
   postgres:
